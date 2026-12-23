@@ -270,7 +270,7 @@ public class ClientEvents {
             GlStateManager.disableRescaleNormal();
             GlStateManager.popMatrix();
 
-            RenderInfectedCocoon.renderPossessedMobEyes(mob, event.getX(), event.getY(), event.getZ(), pt);
+            // Les yeux flottants desalignes sont retires : les veines cramoisies masquees en profondeur s'adaptent a tout mob.
         }
     }
 
@@ -307,6 +307,13 @@ public class ClientEvents {
     }
 
     // ------------------------------------------------------------ HUD lateral discret
+
+        @SubscribeEvent
+    public static void onRenderBossBarPre(RenderGameOverlayEvent.Pre event) {
+        if (event.getType() == RenderGameOverlayEvent.ElementType.BOSSINFO && ClientState.possessedMobId > 0) {
+            event.setCanceled(true);
+        }
+    }
 
     @SubscribeEvent
     public static void onOverlay(RenderGameOverlayEvent.Post event) {
@@ -438,6 +445,35 @@ public class ClientEvents {
                 net.minecraft.client.gui.Gui.drawRect(bx, by, bx + (int) (barW * pct), by + barH, 0xFFDC2626);
                 net.minecraft.client.gui.Gui.drawRect(bx, by, bx + (int) (barW * pct), by + 2, 0xFFFCA5A5);
             }
+        }
+
+        // Animation dramatique lors de l'apprentissage / eveil d'un pouvoir
+        if (ClientState.learnAnimTicks > 0) {
+            float prog = 1.0F - (ClientState.learnAnimTicks / 70.0F);
+            float alphaF = (prog < 0.2F) ? (prog / 0.2F) : (prog > 0.75F ? (1.0F - prog) / 0.25F : 1.0F);
+            int pColor = 0x38BDF8;
+            String pName = "FOUDRE";
+            if (ClientState.learnAnimPowerId == Power.VOID.getId()) {
+                pColor = 0xA855F7;
+                pName = "VIDE";
+            } else if (ClientState.learnAnimPowerId == Power.INFECTION.getId()) {
+                pColor = 0xEF4444;
+                pName = "INFECTION";
+            }
+            int flashA = (int) (Math.max(0.0F, 1.0F - prog * 3.0F) * 110.0F);
+            if (flashA > 2) {
+                net.minecraft.client.gui.Gui.drawRect(0, 0, sr.getScaledWidth(), sr.getScaledHeight(), (flashA << 24) | (pColor & 0x00FFFFFF));
+            }
+            int barA = (int) (alphaF * 180.0F);
+            int cy = sr.getScaledHeight() / 2 - 48;
+            int lineW = (int) (Math.min(1.0F, prog * 2.2F) * 150.0F);
+            int midX = sr.getScaledWidth() / 2;
+            net.minecraft.client.gui.Gui.drawRect(midX - lineW, cy - 16, midX + lineW, cy + 16, (barA << 24) | 0x090612);
+            net.minecraft.client.gui.Gui.drawRect(midX - lineW, cy - 16, midX + lineW, cy - 15, (barA << 24) | pColor);
+            net.minecraft.client.gui.Gui.drawRect(midX - lineW, cy + 15, midX + lineW, cy + 16, (barA << 24) | pColor);
+            String topTxt = "✦  NOUVEAU POUVOIR ÉVEILLÉ  ✦";
+            fr.drawStringWithShadow(topTxt, midX - fr.getStringWidth(topTxt) / 2.0F, cy - 10.0F, 0xE2E8F0);
+            fr.drawStringWithShadow(pName, midX - fr.getStringWidth(pName) / 2.0F, cy + 2.0F, pColor);
         }
 
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);

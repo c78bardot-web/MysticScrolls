@@ -1,154 +1,179 @@
 package com.mysticscrolls.client;
 
 import java.io.IOException;
-
+import org.lwjgl.opengl.GL11;
 import com.mysticscrolls.Power;
 import com.mysticscrolls.network.Network;
 import com.mysticscrolls.network.PacketAction;
-
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
 
 public class GuiPowers extends GuiScreen {
 
-    private static final int BUTTON_CLOSE = 100;
+    private int openTicks = 0;
 
-    @Override
-    public void initGui() {
-        this.buttonList.clear();
-        int cx = this.width / 2;
-        int cy = this.height / 2;
-        int startY = cy - 62;
+    private static class Card {
+        final Power power;
+        final String title;
+        final String subtitle;
+        final String desc;
+        final int accent;
+        final int accentSoft;
+        final int bgDark;
 
-        Power[] powers = { Power.LIGHTNING, Power.INFECTION, Power.VOID };
-        for (int i = 0; i < powers.length; i++) {
-            Power p = powers[i];
-            boolean unlocked = (ClientState.unlocked & p.mask()) != 0;
-            boolean isActive = ClientState.active == p.getId();
-            PowerCardButton btn = new PowerCardButton(p.getId(), cx - 115, startY + i * 36, 230, 30, p, unlocked, isActive);
-            btn.enabled = p.isImplemented() && unlocked;
-            this.buttonList.add(btn);
+        Card(Power power, String title, String subtitle, String desc, int accent, int accentSoft, int bgDark) {
+            this.power = power;
+            this.title = title;
+            this.subtitle = subtitle;
+            this.desc = desc;
+            this.accent = accent;
+            this.accentSoft = accentSoft;
+            this.bgDark = bgDark;
         }
-
-        this.buttonList.add(new StyledButton(Power.NONE.getId(), cx - 115, startY + 114, 112, 22, "Désactiver", 0xFFEF4444));
-        this.buttonList.add(new StyledButton(BUTTON_CLOSE, cx + 3, startY + 114, 112, 22, "Fermer", 0xFF64748B));
     }
 
-    @Override
-    protected void actionPerformed(GuiButton button) throws IOException {
-        if (button.id != BUTTON_CLOSE) {
-            Network.CHANNEL.sendToServer(new PacketAction(PacketAction.SELECT, button.id));
-        }
-        this.mc.displayGuiScreen(null);
-    }
-
-    @Override
-    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        this.drawDefaultBackground();
-
-        int cx = this.width / 2;
-        int cy = this.height / 2;
-        int panelW = 260;
-        int panelH = 195;
-        int left = cx - panelW / 2;
-        int top = cy - panelH / 2;
-
-        // Fond principal sombre + bordures lumineuses
-        drawRect(left - 2, top - 2, left + panelW + 2, top + panelH + 2, 0xFF1E293B);
-        drawRect(left, top, left + panelW, top + panelH, 0xF00B0F19);
-        drawHorizontalLine(left, left + panelW - 1, top, 0xFF38BDF8);
-        drawHorizontalLine(left, left + panelW - 1, top + panelH - 1, 0xFF38BDF8);
-
-        // En-tete
-        this.drawCenteredString(this.fontRenderer, "\u00A7l\u2726 PARCHEMINS MYSTIQUES \u2726", cx, top + 12, 0x7FD4FF);
-        this.drawCenteredString(this.fontRenderer, "Choisis une affinité élémentaire", cx, top + 24, 0x94A3B8);
-
-        super.drawScreen(mouseX, mouseY, partialTicks);
-    }
+    private final Card[] cards = new Card[] {
+        new Card(Power.LIGHTNING, "FOUDRE", "Tempête & Arcs", "Sphère, Éclair ciblé, Surcharge & Laser",
+                0xFF38BDF8, 0xFFBAE6FD, 0xE60B192C),
+        new Card(Power.VOID, "VIDE", "Espace & Gravité", "Déchirure, Transposition, Puits & Stase",
+                0xFFA855F7, 0xFFE9D5FF, 0xE61A0B2E),
+        new Card(Power.INFECTION, "INFECTION", "Ombre & Possession", "Cocon 3D, Veines & Contrôle des mobs",
+                0xFFEF4444, 0xFFFCA5A5, 0xE6280910)
+    };
 
     @Override
     public boolean doesGuiPauseGame() {
         return false;
     }
 
-    private static int accentFor(Power p) {
-        switch (p) {
-            case LIGHTNING: return 0xFF38BDF8; // Bleu electrique
-            case INFECTION: return 0xFFEF4444; // Rouge infectieux
-            case VOID:      return 0xFFA855F7; // Violet du Vide
-            default:        return 0xFF94A3B8;
-        }
+    @Override
+    public void updateScreen() {
+        super.updateScreen();
+        openTicks++;
     }
 
-    private static String subtitleFor(Power p) {
-        switch (p) {
-            case LIGHTNING: return "Sphères, éclairs ciblés, laser & armes bleues";
-            case INFECTION: return "Cocon noir & possession totale des créatures";
-            case VOID:      return "Déchirure, transposition, puits gravitationnel & stase";
-            default:        return "";
-        }
-    }
+    @Override
+    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        float time = openTicks + partialTicks;
+        float fade = Math.min(1.0F, time / 8.0F);
 
-    private static class PowerCardButton extends GuiButton {
-        private final Power power;
-        private final boolean unlocked;
-        private final boolean active;
+        // Fond sombre mystique avec degrade radial subtil
+        drawGradientRect(0, 0, this.width, this.height, 0xCC06040D, 0xEE0D0718);
 
-        public PowerCardButton(int id, int x, int y, int w, int h, Power power, boolean unlocked, boolean active) {
-            super(id, x, y, w, h, power.getDisplayName());
-            this.power = power;
-            this.unlocked = unlocked;
-            this.active = active;
-        }
+        int panelW = Math.min(430, this.width - 28);
+        int panelH = 222;
+        int px = (this.width - panelW) / 2;
+        int py = (this.height - panelH) / 2;
 
-        @Override
-        public void drawButton(Minecraft mc, int mouseX, int mouseY, float partialTicks) {
-            if (!this.visible) return;
-            this.hovered = mouseX >= this.x && mouseY >= this.y && mouseX < this.x + this.width && mouseY < this.y + this.height;
+        // Cadre principal obsidienne & bordure doree/arcane
+        drawRect(px - 2, py - 2, px + panelW + 2, py + panelH + 2, 0xFF2E1F47);
+        drawRect(px - 1, py - 1, px + panelW + 1, py + panelH + 1, 0xFF7C3AED);
+        drawRect(px, py, px + panelW, py + panelH, 0xF20B0814);
 
-            int accent = unlocked ? accentFor(power) : 0xFF334155;
-            int bg = active ? 0xFF172554 : (this.hovered && enabled ? 0xFF1E293B : 0xFF0F172A);
+        // Coins ornementaux lumineux
+        int c = 10;
+        drawRect(px - 2, py - 2, px + c, py, 0xFFE9D5FF);
+        drawRect(px - 2, py - 2, px, py + c, 0xFFE9D5FF);
+        drawRect(px + panelW - c, py - 2, px + panelW + 2, py, 0xFFE9D5FF);
+        drawRect(px + panelW, py - 2, px + panelW + 2, py + c, 0xFFE9D5FF);
+        drawRect(px - 2, py + panelH, px + c, py + panelH + 2, 0xFFE9D5FF);
+        drawRect(px - 2, py + panelH - c, px, py + panelH + 2, 0xFFE9D5FF);
+        drawRect(px + panelW - c, py + panelH, px + panelW + 2, py + panelH + 2, 0xFFE9D5FF);
+        drawRect(px + panelW, py + panelH - c, px + panelW + 2, py + panelH + 2, 0xFFE9D5FF);
 
-            drawRect(this.x, this.y, this.x + this.width, this.y + this.height, bg);
-            // Barre laterale coloree
-            drawRect(this.x, this.y, this.x + 4, this.y + this.height, accent);
-            // Cadre fin
-            drawHorizontalLine(this.x, this.x + this.width - 1, this.y, active ? accent : 0xFF1E293B);
-            drawHorizontalLine(this.x, this.x + this.width - 1, this.y + this.height - 1, active ? accent : 0xFF1E293B);
+        // Titre central
+        String title = "✦  GRIMOIRE DES POUVOIRS  ✦";
+        this.drawCenteredString(this.fontRenderer, title, this.width / 2, py + 14, 0xF5D0FE);
+        String sub = "Choisis le sceau à éveiller et lier à ton âme";
+        this.drawCenteredString(this.fontRenderer, sub, this.width / 2, py + 28, 0x94A3B8);
 
-            String title = unlocked ? ("\u00A7l" + power.getDisplayName()) : "\u00A7kXXXXX\u00A7r (Verrouillé)";
-            String sub = unlocked ? subtitleFor(power) : "Lis le parchemin correspondant pour débloquer";
-            mc.fontRenderer.drawStringWithShadow(title, this.x + 12, this.y + 5, unlocked ? 0xFFFFFF : 0x64748B);
-            mc.fontRenderer.drawString(sub, this.x + 12, this.y + 17, unlocked ? 0x94A3B8 : 0x475569);
+        // Ligne de separation lumineuse
+        drawRect(px + 28, py + 41, px + panelW - 28, py + 42, 0x886D28D9);
 
-            if (active) {
-                String badge = "ACTIF";
-                int bw = mc.fontRenderer.getStringWidth(badge);
-                mc.fontRenderer.drawStringWithShadow(badge, this.x + this.width - bw - 8, this.y + 5, 0x4ADE80);
+        // 3 cartes de sorts
+        int gap = 12;
+        int cardW = (panelW - 40 - gap * 2) / 3;
+        int cardH = 138;
+        int startX = px + 20;
+        int cardY = py + 52;
+
+        for (int i = 0; i < cards.length; i++) {
+            Card card = cards[i];
+            int cx = startX + i * (cardW + gap);
+            boolean hovered = mouseX >= cx && mouseX <= cx + cardW && mouseY >= cardY && mouseY <= cardY + cardH;
+            boolean active = (ClientState.active == card.power.getId());
+
+            int lift = hovered ? -4 : 0;
+            int cy = cardY + lift;
+
+            float pulse = 0.72F + 0.28F * (float) Math.sin(time * 0.14F + i * 1.4F);
+            int borderCol = active ? card.accentSoft : (hovered ? card.accent : (0x66000000 | (card.accent & 0x00FFFFFF)));
+
+            if (hovered || active) {
+                drawRect(cx - 2, cy - 2, cx + cardW + 2, cy + cardH + 2, (0x55 << 24) | (card.accent & 0x00FFFFFF));
             }
-            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            drawRect(cx - 1, cy - 1, cx + cardW + 1, cy + cardH + 1, borderCol);
+            drawRect(cx, cy, cx + cardW, cy + cardH, card.bgDark);
+
+            // Bandeau superieur colore
+            drawRect(cx, cy, cx + cardW, cy + 4, card.accent);
+
+            // Embleme geometrique central
+            int ex = cx + cardW / 2;
+            int ey = cy + 38;
+            int er = hovered ? 16 : 14;
+            drawRect(ex - er, ey - er, ex + er, ey + er, (0x33 << 24) | (card.accent & 0x00FFFFFF));
+            drawRect(ex - 8, ey - 8, ex + 8, ey + 8, card.accent);
+            drawRect(ex - 4, ey - 4, ex + 4, ey + 4, 0xFFFFFFFF);
+
+            // Textes
+            this.drawCenteredString(this.fontRenderer, card.title, ex, cy + 64, card.accentSoft);
+            this.drawCenteredString(this.fontRenderer, card.subtitle, ex, cy + 78, 0xCBD5E1);
+
+            // Mini separateur
+            drawRect(cx + 14, cy + 92, cx + cardW - 14, cy + 93, (0x66 << 24) | (card.accent & 0x00FFFFFF));
+
+            // Description decoupee
+            this.fontRenderer.drawSplitString(card.desc, cx + 10, cy + 99, cardW - 20, 0x94A3B8);
+
+            // Badge actif
+            if (active) {
+                this.drawCenteredString(this.fontRenderer, "● ACTIF", ex, cy + cardH - 13, card.accentSoft);
+            } else if (hovered) {
+                this.drawCenteredString(this.fontRenderer, "ÉVEILLER", ex, cy + cardH - 13, 0xFFFFFF);
+            }
         }
+
+        // Pied de page
+        this.drawCenteredString(this.fontRenderer, "[Échap] Fermer", this.width / 2, py + panelH - 18, 0x64748B);
+        super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
-    private static class StyledButton extends GuiButton {
-        private final int borderColor;
+    @Override
+    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+        if (mouseButton == 0) {
+            int panelW = Math.min(430, this.width - 28);
+            int panelH = 222;
+            int px = (this.width - panelW) / 2;
+            int py = (this.height - panelH) / 2;
+            int gap = 12;
+            int cardW = (panelW - 40 - gap * 2) / 3;
+            int cardH = 138;
+            int startX = px + 20;
+            int cardY = py + 52;
 
-        public StyledButton(int id, int x, int y, int w, int h, String text, int borderColor) {
-            super(id, x, y, w, h, text);
-            this.borderColor = borderColor;
+            for (int i = 0; i < cards.length; i++) {
+                int cx = startX + i * (cardW + gap);
+                if (mouseX >= cx && mouseX <= cx + cardW && mouseY >= cardY && mouseY <= cardY + cardH) {
+                    Power chosen = cards[i].power;
+                    Network.CHANNEL.sendToServer(new PacketAction(PacketAction.SELECT_POWER, chosen.getId()));
+                    ClientState.triggerLearnAnimation(chosen.getId());
+                    this.mc.displayGuiScreen(null);
+                    return;
+                }
+            }
         }
-
-        @Override
-        public void drawButton(Minecraft mc, int mouseX, int mouseY, float partialTicks) {
-            if (!this.visible) return;
-            this.hovered = mouseX >= this.x && mouseY >= this.y && mouseX < this.x + this.width && mouseY < this.y + this.height;
-            int bg = this.hovered ? 0xFF1E293B : 0xFF0F172A;
-            drawRect(this.x, this.y, this.x + this.width, this.y + this.height, bg);
-            drawHorizontalLine(this.x, this.x + this.width - 1, this.y, borderColor);
-            drawHorizontalLine(this.x, this.x + this.width - 1, this.y + this.height - 1, borderColor);
-            this.drawCenteredString(mc.fontRenderer, this.displayString, this.x + this.width / 2, this.y + (this.height - 8) / 2, 0xE2E8F0);
-        }
+        super.mouseClicked(mouseX, mouseY, mouseButton);
     }
 }

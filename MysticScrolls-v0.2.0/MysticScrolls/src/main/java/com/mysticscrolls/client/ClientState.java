@@ -30,6 +30,8 @@ public final class ClientState {
     public static int strikeCdTicks = 0;
     public static int voidWalkTicks = 0;
     public static int possessedMobId = -1;
+    public static int learnAnimTicks = 0;
+    public static int learnAnimPowerId = 0;
     public static int sphereCharge = 0;
 
     public static final List<ActiveBeam> BEAMS = new ArrayList<ActiveBeam>();
@@ -51,7 +53,13 @@ public final class ClientState {
         BEAMS.add(new ActiveBeam(new Vec3d(sx, sy, sz), new Vec3d(ex, ey, ez), type, duration));
     }
 
+    public static void triggerLearnAnimation(int powerId) {
+        learnAnimPowerId = powerId;
+        learnAnimTicks = 70; // 3.5 secondes d'animation arcane
+    }
+
     public static void tick() {
+        if (learnAnimTicks > 0) learnAnimTicks--;
         if (surchargeTicks > 0) surchargeTicks--;
         if (weaponTicks > 0) weaponTicks--;
         if (strikeCdTicks > 0) strikeCdTicks--;

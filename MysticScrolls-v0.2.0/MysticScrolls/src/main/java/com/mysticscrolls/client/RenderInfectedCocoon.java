@@ -131,17 +131,17 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
             GlStateManager.disableCull();
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 
-            // Halo cramoisi externe
-            drawStyledEye(-0.165D, -0.268D, -0.251D, -0.042D, -0.205D, 0.90F, 0.05F, 0.08F, 0.45F * pulse);
-            drawStyledEye(0.042D, -0.268D, -0.251D, 0.165D, -0.205D, 0.90F, 0.05F, 0.08F, 0.45F * pulse);
+            // Halo sombre-cramoisi menacant (yeux inclines)
+            drawSlantedEye(-0.175D, -0.268D, -0.035D, -0.215D, -0.251D, true,  0.85F, 0.02F, 0.06F, 0.58F * pulse);
+            drawSlantedEye( 0.035D, -0.215D,  0.175D, -0.268D, -0.251D, false, 0.85F, 0.02F, 0.06F, 0.58F * pulse);
 
-            // Iris rouge vif en forme de pointe (style infection)
-            drawStyledEye(-0.150D, -0.252D, -0.252D, -0.055D, -0.220D, 1.00F, 0.08F, 0.12F, 1.00F);
-            drawStyledEye(0.055D, -0.252D, -0.252D, 0.150D, -0.220D, 1.00F, 0.08F, 0.12F, 1.00F);
+            // Fente rouge sang aceree
+            drawSlantedEye(-0.158D, -0.252D, -0.048D, -0.222D, -0.252D, true,  1.00F, 0.05F, 0.08F, 1.00F);
+            drawSlantedEye( 0.048D, -0.222D,  0.158D, -0.252D, -0.252D, false, 1.00F, 0.05F, 0.08F, 1.00F);
 
-            // Coeur lumineux
-            drawStyledEye(-0.125D, -0.244D, -0.253D, -0.085D, -0.228D, 1.00F, 0.72F, 0.72F, 0.95F * pulse);
-            drawStyledEye(0.085D, -0.244D, -0.253D, 0.125D, -0.228D, 1.00F, 0.72F, 0.72F, 0.95F * pulse);
+            // Coeur brulant blanc-rose
+            drawSlantedEye(-0.132D, -0.242D, -0.072D, -0.227D, -0.253D, true,  1.00F, 0.80F, 0.82F, 0.98F * pulse);
+            drawSlantedEye( 0.072D, -0.227D,  0.132D, -0.242D, -0.253D, false, 1.00F, 0.80F, 0.82F, 0.98F * pulse);
 
             GlStateManager.enableCull();
             GlStateManager.disableBlend();
@@ -224,7 +224,7 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         GlStateManager.enableBlend();
         GlStateManager.disableLighting();
         GlStateManager.depthMask(false);
-        GlStateManager.depthFunc(GL11.GL_LEQUAL);
+        GlStateManager.depthFunc(GL11.GL_EQUAL);
         GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 
@@ -238,6 +238,27 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         GlStateManager.enableLighting();
         GlStateManager.disableBlend();
         GlStateManager.popMatrix();
+    }
+
+
+    private static void drawSlantedEye(double xOut, double yOut, double xIn, double yIn, double z,
+                                       boolean isLeft, float r, float g, float b, float a) {
+        double thickness = 0.022D;
+        Tessellator tess = Tessellator.getInstance();
+        BufferBuilder buf = tess.getBuffer();
+        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+        if (isLeft) {
+            buf.pos(xOut, yOut - thickness * 0.6D, z).color(r, g, b, a).endVertex();
+            buf.pos(xIn,  yIn  - thickness * 0.2D, z).color(r, g, b, a).endVertex();
+            buf.pos(xIn,  yIn  + thickness * 0.4D, z).color(r, g, b, a).endVertex();
+            buf.pos(xOut, yOut + thickness * 0.9D, z).color(r, g, b, a).endVertex();
+        } else {
+            buf.pos(xOut, yOut - thickness * 0.2D, z).color(r, g, b, a).endVertex();
+            buf.pos(xIn,  yIn  - thickness * 0.6D, z).color(r, g, b, a).endVertex();
+            buf.pos(xIn,  yIn  + thickness * 0.9D, z).color(r, g, b, a).endVertex();
+            buf.pos(xOut, yOut + thickness * 0.4D, z).color(r, g, b, a).endVertex();
+        }
+        tess.draw();
     }
 
     private static void drawStyledEye(double x1, double y1, double z, double x2, double y2,

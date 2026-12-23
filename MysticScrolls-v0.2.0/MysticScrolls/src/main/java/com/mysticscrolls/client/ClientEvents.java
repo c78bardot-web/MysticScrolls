@@ -41,6 +41,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.MovementInput;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.client.event.InputUpdateEvent;
+import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
@@ -177,8 +178,8 @@ public class ClientEvents {
     }
 
     private static void syncCameraToHost(Minecraft mc, Entity host) {
-        float targetYaw = (host instanceof EntityDragon) ? (mc.player.rotationYaw + 180.0F) : mc.player.rotationYaw;
-        float targetPrevYaw = (host instanceof EntityDragon) ? (mc.player.prevRotationYaw + 180.0F) : mc.player.prevRotationYaw;
+        float targetYaw = mc.player.rotationYaw;
+        float targetPrevYaw = mc.player.prevRotationYaw;
         host.rotationYaw = targetYaw;
         host.prevRotationYaw = targetPrevYaw;
         host.rotationPitch = mc.player.rotationPitch;
@@ -215,6 +216,40 @@ public class ClientEvents {
     }
 
     // ------------------------------------------------------------ Rendus 3D & Apparences
+
+    /** Systeme rapide : maintenir ALT + Molette pour choisir un sort, et relacher/clic molette pour lancer. */
+    @SubscribeEvent
+    public static void onMouseEvent(MouseEvent event) {
+        if (ClientState.active == Power.NONE.getId()) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.currentScreen != null || mc.player == null) return;
+
+        boolean altDown = Keyboard.isKeyDown(Keyboard.KEY_LMENU) || Keyboard.isKeyDown(Keyboard.KEY_RMENU);
+        if (!altDown) return;
+
+        int dwheel = event.getDwheel();
+        if (dwheel != 0) {
+            int maxSkills = (ClientState.active == Power.INFECTION.getId() && ClientState.possessedMobId > 0) ? 3 : 5;
+            if (dwheel > 0) {
+                ClientState.selectedSkillIndex = (ClientState.selectedSkillIndex - 1 + maxSkills) % maxSkills;
+            } else {
+                ClientState.selectedSkillIndex = (ClientState.selectedSkillIndex + 1) % maxSkills;
+            }
+            event.setCanceled(true);
+            return;
+        }
+
+        // ALT + Clic gauche = lance immediatement le sort selectionne
+        if (event.getButton() == 0 && event.isButtonstate()) {
+            int idx = ClientState.selectedSkillIndex;
+            if (ClientState.active == Power.INFECTION.getId() && ClientState.possessedMobId > 0 && idx == 2) {
+                send(PacketAction.EXIT_POSSESS, 0);
+            } else {
+                send(PacketAction.SKILL_1 + idx, (ClientState.active == Power.LIGHTNING.getId() && idx == 0) ? 20 : 0);
+            }
+            event.setCanceled(true);
+        }
+    }
 
     @SubscribeEvent
     public static void onRenderWorldLast(RenderWorldLastEvent event) {
@@ -471,7 +506,7 @@ public class ClientEvents {
             net.minecraft.client.gui.Gui.drawRect(midX - lineW, cy - 16, midX + lineW, cy + 16, (barA << 24) | 0x090612);
             net.minecraft.client.gui.Gui.drawRect(midX - lineW, cy - 16, midX + lineW, cy - 15, (barA << 24) | pColor);
             net.minecraft.client.gui.Gui.drawRect(midX - lineW, cy + 15, midX + lineW, cy + 16, (barA << 24) | pColor);
-            String topTxt = "✦  NOUVEAU POUVOIR ÉVEILLÉ  ✦";
+            String topTxt = "NOUVEAU POUVOIR EVEILLE";
             fr.drawStringWithShadow(topTxt, midX - fr.getStringWidth(topTxt) / 2.0F, cy - 10.0F, 0xE2E8F0);
             fr.drawStringWithShadow(pName, midX - fr.getStringWidth(pName) / 2.0F, cy + 2.0F, pColor);
         }

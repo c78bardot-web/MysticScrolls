@@ -37,6 +37,10 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
 
     @Override
     public void doRender(EntityInfectedCocoon entity, double x, double y, double z, float entityYaw, float partialTicks) {
+        // Evite l'ecran gris/transparent quand la camera F5 entre dans le cocon
+        if (!entity.isTemporary() && (x * x + y * y + z * z) < 0.72D) {
+            return;
+        }
         float age = entity.ticksExisted + partialTicks;
         boolean temp = entity.isTemporary();
 
@@ -224,7 +228,11 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         GlStateManager.enableBlend();
         GlStateManager.disableLighting();
         GlStateManager.depthMask(false);
-        GlStateManager.depthFunc(GL11.GL_EQUAL);
+        boolean isWither = mob instanceof net.minecraft.entity.boss.EntityWither;
+        GlStateManager.depthFunc(isWither ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
+        if (isWither) {
+            GlStateManager.scale(1.015F, 1.015F, 1.015F);
+        }
         GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 

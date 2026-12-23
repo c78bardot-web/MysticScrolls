@@ -154,7 +154,8 @@ public class PacketPossessInput implements IMessage {
                     mob.fallDistance = 0.0F;
 
                     // L'EnderDragon vanilla a son modele tourne de 180 degres
-                    float dragonYaw = MathHelper.wrapDegrees(msg.yaw + 180.0F);
+                    // Aligne le dragon avec la direction de la camera (Z/W avance bien devant soi)
+                    float dragonYaw = MathHelper.wrapDegrees(msg.yaw);
                     mob.prevRotationYaw = mob.rotationYaw;
                     mob.rotationYaw = dragonYaw;
                     mob.prevRotationPitch = mob.rotationPitch;

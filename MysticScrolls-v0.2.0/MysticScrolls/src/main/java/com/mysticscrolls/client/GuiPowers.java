@@ -1,45 +1,46 @@
 package com.mysticscrolls.client;
 
 import java.io.IOException;
-import org.lwjgl.opengl.GL11;
+import com.mysticscrolls.MysticScrolls;
 import com.mysticscrolls.Power;
 import com.mysticscrolls.network.Network;
 import com.mysticscrolls.network.PacketAction;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.util.ResourceLocation;
 
 public class GuiPowers extends GuiScreen {
+
+    private static final ResourceLocation TEX_BG        = new ResourceLocation(MysticScrolls.MODID, "textures/gui/grimoire_bg.png");
+    private static final ResourceLocation TEX_LIGHTNING = new ResourceLocation(MysticScrolls.MODID, "textures/gui/card_lightning.png");
+    private static final ResourceLocation TEX_VOID      = new ResourceLocation(MysticScrolls.MODID, "textures/gui/card_void.png");
+    private static final ResourceLocation TEX_INFECTION = new ResourceLocation(MysticScrolls.MODID, "textures/gui/card_infection.png");
 
     private int openTicks = 0;
 
     private static class Card {
         final Power power;
+        final ResourceLocation texture;
         final String title;
         final String subtitle;
-        final String desc;
         final int accent;
         final int accentSoft;
-        final int bgDark;
 
-        Card(Power power, String title, String subtitle, String desc, int accent, int accentSoft, int bgDark) {
+        Card(Power power, ResourceLocation texture, String title, String subtitle, int accent, int accentSoft) {
             this.power = power;
+            this.texture = texture;
             this.title = title;
             this.subtitle = subtitle;
-            this.desc = desc;
             this.accent = accent;
             this.accentSoft = accentSoft;
-            this.bgDark = bgDark;
         }
     }
 
     private final Card[] cards = new Card[] {
-        new Card(Power.LIGHTNING, "FOUDRE", "Tempête & Arcs", "Sphère, Éclair ciblé, Surcharge & Laser",
-                0xFF38BDF8, 0xFFBAE6FD, 0xE60B192C),
-        new Card(Power.VOID, "VIDE", "Espace & Gravité", "Déchirure, Transposition, Puits & Stase",
-                0xFFA855F7, 0xFFE9D5FF, 0xE61A0B2E),
-        new Card(Power.INFECTION, "INFECTION", "Ombre & Possession", "Cocon 3D, Veines & Contrôle des mobs",
-                0xFFEF4444, 0xFFFCA5A5, 0xE6280910)
+        new Card(Power.LIGHTNING, TEX_LIGHTNING, "FOUDRE",    "Sceau de tempete", 0xFF38BDF8, 0xFFBAE6FD),
+        new Card(Power.VOID,      TEX_VOID,      "VIDE",      "Sceau du neant",   0xFFA855F7, 0xFFE9D5FF),
+        new Card(Power.INFECTION, TEX_INFECTION, "INFECTION", "Sceau d'ombre",    0xFFEF4444, 0xFFFCA5A5)
     };
 
     @Override
@@ -56,112 +57,74 @@ public class GuiPowers extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         float time = openTicks + partialTicks;
-        float fade = Math.min(1.0F, time / 8.0F);
-
-        // Fond sombre mystique avec degrade radial subtil
         drawGradientRect(0, 0, this.width, this.height, 0xCC06040D, 0xEE0D0718);
 
-        int panelW = Math.min(430, this.width - 28);
-        int panelH = 222;
+        int panelW = 384;
+        int panelH = 216;
         int px = (this.width - panelW) / 2;
         int py = (this.height - panelH) / 2;
 
-        // Cadre principal obsidienne & bordure doree/arcane
-        drawRect(px - 2, py - 2, px + panelW + 2, py + panelH + 2, 0xFF2E1F47);
-        drawRect(px - 1, py - 1, px + panelW + 1, py + panelH + 1, 0xFF7C3AED);
-        drawRect(px, py, px + panelW, py + panelH, 0xF20B0814);
+        // Fond du grimoire (texture PNG)
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        GlStateManager.enableBlend();
+        this.mc.getTextureManager().bindTexture(TEX_BG);
+        Gui.drawModalRectWithCustomSizedTexture(px, py, 0, 0, panelW, panelH, panelW, panelH);
 
-        // Coins ornementaux lumineux
-        int c = 10;
-        drawRect(px - 2, py - 2, px + c, py, 0xFFE9D5FF);
-        drawRect(px - 2, py - 2, px, py + c, 0xFFE9D5FF);
-        drawRect(px + panelW - c, py - 2, px + panelW + 2, py, 0xFFE9D5FF);
-        drawRect(px + panelW, py - 2, px + panelW + 2, py + c, 0xFFE9D5FF);
-        drawRect(px - 2, py + panelH, px + c, py + panelH + 2, 0xFFE9D5FF);
-        drawRect(px - 2, py + panelH - c, px, py + panelH + 2, 0xFFE9D5FF);
-        drawRect(px + panelW - c, py + panelH, px + panelW + 2, py + panelH + 2, 0xFFE9D5FF);
-        drawRect(px + panelW, py + panelH - c, px + panelW + 2, py + panelH + 2, 0xFFE9D5FF);
+        // Titre sans accent majuscule pour eviter le basculement Unicode petit de MC 1.12.2
+        this.drawCenteredString(this.fontRenderer, "GRIMOIRE DES POUVOIRS", this.width / 2, py + 15, 0xFFF5D0FE);
+        this.drawCenteredString(this.fontRenderer, "Choisis le sceau a lier a ton ame", this.width / 2, py + 29, 0xFF94A3B8);
 
-        // Titre central
-        String title = "✦  GRIMOIRE DES POUVOIRS  ✦";
-        this.drawCenteredString(this.fontRenderer, title, this.width / 2, py + 14, 0xF5D0FE);
-        String sub = "Choisis le sceau à éveiller et lier à ton âme";
-        this.drawCenteredString(this.fontRenderer, sub, this.width / 2, py + 28, 0x94A3B8);
-
-        // Ligne de separation lumineuse
-        drawRect(px + 28, py + 41, px + panelW - 28, py + 42, 0x886D28D9);
-
-        // 3 cartes de sorts
-        int gap = 12;
-        int cardW = (panelW - 40 - gap * 2) / 3;
-        int cardH = 138;
-        int startX = px + 20;
-        int cardY = py + 52;
+        int gap = 14;
+        int cardW = 102;
+        int cardH = 126;
+        int startX = px + (panelW - (cardW * 3 + gap * 2)) / 2;
+        int cardY = py + 58;
 
         for (int i = 0; i < cards.length; i++) {
             Card card = cards[i];
             int cx = startX + i * (cardW + gap);
             boolean hovered = mouseX >= cx && mouseX <= cx + cardW && mouseY >= cardY && mouseY <= cardY + cardH;
             boolean active = (ClientState.active == card.power.getId());
-
-            int lift = hovered ? -4 : 0;
-            int cy = cardY + lift;
-
-            float pulse = 0.72F + 0.28F * (float) Math.sin(time * 0.14F + i * 1.4F);
-            int borderCol = active ? card.accentSoft : (hovered ? card.accent : (0x66000000 | (card.accent & 0x00FFFFFF)));
+            int cy = cardY + (hovered ? -4 : 0);
 
             if (hovered || active) {
-                drawRect(cx - 2, cy - 2, cx + cardW + 2, cy + cardH + 2, (0x55 << 24) | (card.accent & 0x00FFFFFF));
+                int glowA = (int) ((0.35F + 0.15F * Math.sin(time * 0.16F + i)) * 255.0F);
+                drawRect(cx - 2, cy - 2, cx + cardW + 2, cy + cardH + 2, (glowA << 24) | (card.accent & 0x00FFFFFF));
             }
-            drawRect(cx - 1, cy - 1, cx + cardW + 1, cy + cardH + 1, borderCol);
-            drawRect(cx, cy, cx + cardW, cy + cardH, card.bgDark);
 
-            // Bandeau superieur colore
-            drawRect(cx, cy, cx + cardW, cy + 4, card.accent);
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            this.mc.getTextureManager().bindTexture(card.texture);
+            Gui.drawModalRectWithCustomSizedTexture(cx, cy, 0, 0, cardW, cardH, cardW, cardH);
 
-            // Embleme geometrique central
             int ex = cx + cardW / 2;
-            int ey = cy + 38;
-            int er = hovered ? 16 : 14;
-            drawRect(ex - er, ey - er, ex + er, ey + er, (0x33 << 24) | (card.accent & 0x00FFFFFF));
-            drawRect(ex - 8, ey - 8, ex + 8, ey + 8, card.accent);
-            drawRect(ex - 4, ey - 4, ex + 4, ey + 4, 0xFFFFFFFF);
+            this.drawCenteredString(this.fontRenderer, card.title, ex, cy + 78, card.accentSoft);
+            this.drawCenteredString(this.fontRenderer, card.subtitle, ex, cy + 90, 0xFFCBD5E1);
 
-            // Textes
-            this.drawCenteredString(this.fontRenderer, card.title, ex, cy + 64, card.accentSoft);
-            this.drawCenteredString(this.fontRenderer, card.subtitle, ex, cy + 78, 0xCBD5E1);
-
-            // Mini separateur
-            drawRect(cx + 14, cy + 92, cx + cardW - 14, cy + 93, (0x66 << 24) | (card.accent & 0x00FFFFFF));
-
-            // Description decoupee
-            this.fontRenderer.drawSplitString(card.desc, cx + 10, cy + 99, cardW - 20, 0x94A3B8);
-
-            // Badge actif
             if (active) {
-                this.drawCenteredString(this.fontRenderer, "● ACTIF", ex, cy + cardH - 13, card.accentSoft);
+                drawRect(ex - 24, cy - 6, ex + 24, cy + 4, 0xEE18080D);
+                drawRect(ex - 24, cy - 6, ex + 24, cy - 5, card.accentSoft);
+                this.drawCenteredString(this.fontRenderer, "ACTIF", ex, cy - 5, card.accentSoft);
             } else if (hovered) {
-                this.drawCenteredString(this.fontRenderer, "ÉVEILLER", ex, cy + cardH - 13, 0xFFFFFF);
+                this.drawCenteredString(this.fontRenderer, "EVEILLER", ex, cy + cardH - 13, 0xFFFFFFFF);
             }
         }
 
-        // Pied de page
-        this.drawCenteredString(this.fontRenderer, "[Échap] Fermer", this.width / 2, py + panelH - 18, 0x64748B);
+        this.drawCenteredString(this.fontRenderer, "[Echap] Fermer   |   [Alt + Molette] Sorts rapides", this.width / 2, py + panelH - 18, 0xFF94A3B8);
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         if (mouseButton == 0) {
-            int panelW = Math.min(430, this.width - 28);
-            int panelH = 222;
+            int panelW = 384;
+            int panelH = 216;
             int px = (this.width - panelW) / 2;
             int py = (this.height - panelH) / 2;
-            int gap = 12;
-            int cardW = (panelW - 40 - gap * 2) / 3;
-            int cardH = 138;
-            int startX = px + 20;
-            int cardY = py + 52;
+            int gap = 14;
+            int cardW = 102;
+            int cardH = 126;
+            int startX = px + (panelW - (cardW * 3 + gap * 2)) / 2;
+            int cardY = py + 58;
 
             for (int i = 0; i < cards.length; i++) {
                 int cx = startX + i * (cardW + gap);

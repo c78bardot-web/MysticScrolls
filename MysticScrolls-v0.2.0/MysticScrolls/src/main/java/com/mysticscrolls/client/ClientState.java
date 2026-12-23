@@ -32,6 +32,7 @@ public final class ClientState {
     public static int possessedMobId = -1;
     public static int learnAnimTicks = 0;
     public static int learnAnimPowerId = 0;
+    public static int selectedSkillIndex = 0; // 0..4 (Alt + molette)
     public static int sphereCharge = 0;
 
     public static final List<ActiveBeam> BEAMS = new ArrayList<ActiveBeam>();

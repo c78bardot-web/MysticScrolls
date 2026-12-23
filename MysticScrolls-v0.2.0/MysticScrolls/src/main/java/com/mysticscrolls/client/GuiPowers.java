@@ -167,7 +167,7 @@ public class GuiPowers extends GuiScreen {
                 int cx = startX + i * (cardW + gap);
                 if (mouseX >= cx && mouseX <= cx + cardW && mouseY >= cardY && mouseY <= cardY + cardH) {
                     Power chosen = cards[i].power;
-                    Network.CHANNEL.sendToServer(new PacketAction(PacketAction.SELECT_POWER, chosen.getId()));
+                    Network.CHANNEL.sendToServer(new PacketAction(PacketAction.SELECT, chosen.getId()));
                     ClientState.triggerLearnAnimation(chosen.getId());
                     this.mc.displayGuiScreen(null);
                     return;

@@ -277,7 +277,11 @@ public class ClientEvents {
     @SubscribeEvent
     public static void onRenderLivingPre(RenderLivingEvent.Pre<?> event) {
         if (ClientState.possessedMobId > 0 && event.getEntity().getEntityId() == ClientState.possessedMobId) {
-            GlStateManager.color(0.18F, 0.12F, 0.22F, 1.0F);
+            if (event.getEntity() instanceof EntityWither) {
+                GlStateManager.color(0.42F, 0.20F, 0.28F, 1.0F);
+            } else {
+                GlStateManager.color(0.18F, 0.12F, 0.22F, 1.0F);
+            }
         }
     }
 
@@ -364,98 +368,67 @@ public class ClientEvents {
             return;
         }
 
-        List<String> texts = new ArrayList<String>();
-        List<Integer> colors = new ArrayList<Integer>();
+        FontRenderer fr = mc.fontRenderer;
+        ScaledResolution sr = event.getResolution();
 
+        // Nouveau HUD compact : Barre de selection rapide Alt + Molette (dans le style du Grimoire)
+        String[] skillNames;
+        int accent;
         if (ClientState.active == Power.LIGHTNING.getId()) {
-            boolean surcharged = ClientState.surchargeTicks > 0;
-            boolean weapons = ClientState.weaponTicks > 0;
-            boolean strikeCd = ClientState.strikeCdTicks > 0;
-
-            texts.add("Foudre");
-            colors.add(0x7FD4FF);
-
-            String sphere = "[" + KEY_SKILL_1.getDisplayName() + "] Sphère (maintenir)";
-            if (ClientState.sphereCharge > 0) {
-                sphere += "  " + (ClientState.sphereCharge * 100 / 40) + "%";
-            }
-            texts.add(sphere);
-            colors.add(ClientState.sphereCharge > 0 ? 0xFFE94F : 0xFFFFFF);
-
-            texts.add("[" + KEY_SKILL_2.getDisplayName() + "] Foudre ciblée" + (strikeCd ? "  " + seconds(ClientState.strikeCdTicks) + "s" : ""));
-            colors.add(strikeCd ? 0xFF8855 : 0xFFFFFF);
-
-            texts.add("[" + KEY_SKILL_3.getDisplayName() + "] Surcharge" + (surcharged ? "  " + seconds(ClientState.surchargeTicks) + "s" : ""));
-            colors.add(surcharged ? 0xFFE94F : 0xFFFFFF);
-
-            texts.add("[" + KEY_SKILL_4.getDisplayName() + "] Laser" + (surcharged ? " (Illimité)" : ""));
-            colors.add(surcharged ? 0x66FF66 : 0x777777);
-
-            texts.add("[" + KEY_SKILL_5.getDisplayName() + "] Armes" + (weapons ? "  " + seconds(ClientState.weaponTicks) + "s" : ""));
-            colors.add(weapons ? 0x38BDF8 : 0xFFFFFF);
-
+            accent = 0xFF38BDF8;
+            skillNames = new String[] { "Sphère", "Foudre", "Surcharge", "Laser", "Armes" };
         } else if (ClientState.active == Power.VOID.getId()) {
-            boolean walkActive = ClientState.voidWalkTicks > 0;
-
-            texts.add("Pouvoir du Vide");
-            colors.add(0xC084FC);
-
-            texts.add("[" + KEY_SKILL_1.getDisplayName() + "] Déchirure Spatiale");
-            colors.add(0xFFFFFF);
-
-            texts.add("[" + KEY_SKILL_2.getDisplayName() + "] Transposition");
-            colors.add(0xFFFFFF);
-
-            texts.add("[" + KEY_SKILL_3.getDisplayName() + "] Puits Gravitationnel");
-            colors.add(0xFFFFFF);
-
-            texts.add("[" + KEY_SKILL_4.getDisplayName() + "] Stase Dimensionnelle");
-            colors.add(0xFFFFFF);
-
-            texts.add("[" + KEY_SKILL_5.getDisplayName() + "] Marche du Néant" + (walkActive ? "  " + seconds(ClientState.voidWalkTicks) + "s" : ""));
-            colors.add(walkActive ? 0xE879F9 : 0xFFFFFF);
-
-        } else if (ClientState.active == Power.INFECTION.getId()) {
+            accent = 0xFFA855F7;
+            skillNames = new String[] { "Déchirure", "Transposition", "Puits", "Stase", "Marche" };
+        } else {
+            accent = 0xFFEF4444;
             Entity host = (ClientState.possessedMobId > 0) ? mc.world.getEntityByID(ClientState.possessedMobId) : null;
             if (host instanceof EntityLivingBase) {
                 EntityLivingBase mob = (EntityLivingBase) host;
-                texts.add("Hôte : " + mob.getName() + " (" + (int) Math.ceil(mob.getHealth()) + " PV)");
-                colors.add(0xEF4444);
-
-                texts.add("[" + KEY_SKILL_1.getDisplayName() + "] " + getMobSkill1Name(mob));
-                colors.add(0xFFFFFF);
-
-                String skill2 = getMobSkill2Name(mob);
-                if (skill2 != null) {
-                    texts.add("[" + KEY_SKILL_2.getDisplayName() + "] " + skill2);
-                    colors.add(0xFFFFFF);
+                String s2 = getMobSkill2Name(mob);
+                if (s2 != null) {
+                    skillNames = new String[] { getMobSkill1Name(mob), s2, "Quitter" };
+                } else {
+                    skillNames = new String[] { getMobSkill1Name(mob), "Quitter" };
                 }
-
-                texts.add("[" + KEY_EXIT.getDisplayName() + "] Quitter (tue l'hôte)");
-                colors.add(0xFCA5A5);
             } else {
-                texts.add("Infection (Forme d'ombre)");
-                colors.add(0xEF4444);
-                texts.add("Clic droit ou [" + KEY_SKILL_1.getDisplayName() + "] sur un mob/boss");
-                colors.add(0xFFFFFF);
+                skillNames = new String[] { "Posséder" };
             }
         }
 
-        FontRenderer fr = mc.fontRenderer;
-        ScaledResolution sr = event.getResolution();
-        float scale = 0.78F;
-        int lineHeight = 11;
-        float topY = (sr.getScaledHeight() - texts.size() * lineHeight * scale) / 2.0F;
+        boolean altHeld = Keyboard.isKeyDown(Keyboard.KEY_LMENU) || Keyboard.isKeyDown(Keyboard.KEY_RMENU);
+        int count = skillNames.length;
+        int sel = Math.max(0, Math.min(count - 1, ClientState.selectedSkillIndex));
+        int slotW = 76;
+        int slotH = altHeld ? 22 : 18;
+        int gap = 4;
+        int totalW = count * slotW + (count - 1) * gap;
+        int startX = (sr.getScaledWidth() - totalW) / 2;
+        int barY = sr.getScaledHeight() - (altHeld ? 66 : 58);
 
-        GlStateManager.pushMatrix();
-        GlStateManager.scale(scale, scale, 1.0F);
-        for (int i = 0; i < texts.size(); i++) {
-            String text = texts.get(i);
-            float x = sr.getScaledWidth() / scale - fr.getStringWidth(text) - 6.0F;
-            float y = topY / scale + i * lineHeight;
-            fr.drawStringWithShadow(text, x, y, colors.get(i));
+        if (altHeld) {
+            String hint = "ALT + Molette : Choisir   |   ALT + Clic gauche : Lancer";
+            fr.drawStringWithShadow(hint, (sr.getScaledWidth() - fr.getStringWidth(hint)) / 2.0F, barY - 12.0F, 0xFFF5D0FE);
         }
-        GlStateManager.popMatrix();
+
+        for (int i = 0; i < count; i++) {
+            int sx = startX + i * (slotW + gap);
+            boolean isSel = (i == sel);
+            int bg = isSel ? 0xEE180D24 : 0xB8090612;
+            int border = isSel ? accent : 0x6694A3B8;
+            net.minecraft.client.gui.Gui.drawRect(sx - 1, barY - 1, sx + slotW + 1, barY + slotH + 1, border);
+            net.minecraft.client.gui.Gui.drawRect(sx, barY, sx + slotW, barY + slotH, bg);
+            if (isSel) {
+                net.minecraft.client.gui.Gui.drawRect(sx, barY, sx + slotW, barY + 2, accent);
+            }
+            String label = skillNames[i];
+            if (fr.getStringWidth(label) > slotW - 6) {
+                label = fr.trimStringToWidth(label, slotW - 8) + ".";
+            }
+            int tx = sx + (slotW - fr.getStringWidth(label)) / 2;
+            int ty = barY + (slotH - 8) / 2;
+            fr.drawStringWithShadow(label, tx, ty, isSel ? 0xFFFFFFFF : 0xFFCBD5E1);
+        }
 
         // Barre de vie liee en temps reel au mob/boss possede (affichee en haut de l'ecran)
         if (ClientState.active == Power.INFECTION.getId() && ClientState.possessedMobId > 0) {

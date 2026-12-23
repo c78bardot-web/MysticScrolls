@@ -471,16 +471,26 @@ public final class PowerLogic {
         }
 
         WorldServer world = player.getServerWorld();
-        EntityInfectedCocoon cocoon = new EntityInfectedCocoon(world, player, target);
+        EntityInfectedCocoon cocoon = new EntityInfectedCocoon(world, player, target, false);
         cocoon.setPositionAndRotation(player.posX, player.posY, player.posZ, player.rotationYaw, 0.0F);
         world.spawnEntity(cocoon);
+
+        // Cocon de transformation temporaire sur le mob (disparait a la fin de l'animation)
+        EntityInfectedCocoon mobCocoon = new EntityInfectedCocoon(world, player, target, true);
+        mobCocoon.setPositionAndRotation(target.posX, target.posY, target.posZ, target.rotationYaw, 0.0F);
+        world.spawnEntity(mobCocoon);
 
         // Desactive completement l'IA autonome du mob/boss pour qu'il ne bouge pas tout seul
         target.setAttackTarget(null);
         target.setRevengeTarget(null);
         target.getNavigator().clearPath();
         target.enablePersistence();
-        target.setNoAI(true);
+        if (!(target instanceof EntityDragon)) {
+            target.setNoAI(true);
+        } else {
+            ((EntityDragon) target).setNoAI(false);
+            target.noClip = true;
+        }
         target.stepHeight = 0.6F;
 
         player.setInvisible(true);

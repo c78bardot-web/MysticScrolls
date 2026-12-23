@@ -20,7 +20,7 @@ public class MysticScrolls {
 
     public static final String MODID = "mysticscrolls";
     public static final String NAME = "Mystic Scrolls";
-    public static final String VERSION = "0.2.1";
+    public static final String VERSION = "0.2.3";
 
     @Mod.Instance(MODID)
     public static MysticScrolls instance;

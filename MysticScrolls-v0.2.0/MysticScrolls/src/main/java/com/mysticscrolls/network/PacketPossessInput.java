@@ -75,32 +75,37 @@ public class PacketPossessInput implements IMessage {
                 || e instanceof EntityGhast || e instanceof EntityBat || e instanceof EntityVex;
     }
 
-    /** Vitesse adaptee a chaque type de mob (basee sur son attribut MOVEMENT_SPEED ou sa nature). */
+    /** Vitesse adaptee a chaque mob, avec calcul realiste pour les chevaux/montures. */
     private static double getSpeedForMob(EntityLiving mob) {
-        if (mob instanceof EntityDragon)     return 0.75D;
-        if (mob instanceof EntityWither)     return 0.42D;
+        if (mob instanceof EntityDragon)     return 0.85D;
+        if (mob instanceof EntityWither)     return 0.44D;
         if (mob instanceof EntityGhast)      return 0.36D;
         if (mob instanceof EntityBat)        return 0.38D;
         if (mob instanceof EntityVex)        return 0.34D;
         if (mob instanceof EntityBlaze)      return 0.30D;
         if (mob instanceof EntityEnderman)   return 0.34D;
-        if (mob instanceof EntityOcelot)     return 0.36D;
-        if (mob instanceof EntityWolf)       return 0.32D;
-        if (mob instanceof AbstractHorse)    return 0.38D;
-        if (mob instanceof EntitySpider)     return 0.30D;
-        if (mob instanceof EntityPigZombie)  return 0.25D;
-        if (mob instanceof EntityZombie)     return 0.22D;
+        if (mob instanceof EntityOcelot)     return 0.38D;
+        if (mob instanceof EntityWolf)       return 0.34D;
+        if (mob instanceof EntitySpider)     return 0.31D;
+        if (mob instanceof EntityPigZombie)  return 0.26D;
+        if (mob instanceof EntityZombie)     return 0.23D;
         if (mob instanceof EntityCreeper)    return 0.23D;
-        if (mob instanceof EntityIronGolem)  return 0.20D;
+        if (mob instanceof EntityIronGolem)  return 0.21D;
         if (mob instanceof EntitySlime || mob instanceof EntityMagmaCube) return 0.22D;
+
+        if (mob instanceof AbstractHorse) {
+            IAttributeInstance attr = mob.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED);
+            double raw = (attr != null) ? attr.getAttributeValue() : 0.225D;
+            // En vanilla, quand on chevauche un cheval, sa vitesse effective est ~2.4x son attribut MOVEMENT_SPEED
+            return Math.max(0.32D, Math.min(0.68D, raw * 2.4D));
+        }
 
         IAttributeInstance attr = mob.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED);
         if (attr != null) {
             double v = attr.getAttributeValue();
-            // Les valeurs vanilla sont typiquement entre 0.15 et 0.35
-            return Math.max(0.16D, Math.min(0.42D, v * 0.95D));
+            return Math.max(0.18D, Math.min(0.45D, v * 1.15D));
         }
-        return 0.24D;
+        return 0.25D;
     }
 
     public static class Handler implements IMessageHandler<PacketPossessInput, IMessage> {
@@ -116,7 +121,42 @@ public class PacketPossessInput implements IMessage {
                 // Pas d'auto-jump (hauteur de marche standard 0.6 bloc = dalles/escaliers uniquement)
                 mob.stepHeight = 0.6F;
 
-                // Orientation synchronisee avec le joueur
+                float rad = msg.yaw * 0.017453292F;
+                double sin = MathHelper.sin(rad);
+                double cos = MathHelper.cos(rad);
+                double speed = getSpeedForMob(mob);
+
+                double mx = (msg.strafe * cos - msg.forward * sin) * speed;
+                double mz = (msg.forward * cos + msg.strafe * sin) * speed;
+
+                if (mob instanceof EntityDragon) {
+                    // L'EnderDragon a son modele tourne de 180 degres en vanilla et ne doit pas utiliser NoAI/move()
+                    double my = 0.0D;
+                    if (msg.jump) my = 0.60D;
+                    else if (msg.sneak) my = -0.60D;
+
+                    mob.noClip = true;
+                    mob.fallDistance = 0.0F;
+                    mob.motionX = mx;
+                    mob.motionY = my;
+                    mob.motionZ = mz;
+
+                    float dragonYaw = msg.yaw + 180.0F;
+                    mob.prevRotationYaw = dragonYaw;
+                    mob.rotationYaw = dragonYaw;
+                    mob.prevRotationPitch = msg.pitch;
+                    mob.rotationPitch = msg.pitch;
+                    mob.prevRenderYawOffset = dragonYaw;
+                    mob.renderYawOffset = dragonYaw;
+                    mob.prevRotationYawHead = dragonYaw;
+                    mob.rotationYawHead = dragonYaw;
+
+                    mob.setPosition(mob.posX + mx, mob.posY + my, mob.posZ + mz);
+                    mob.velocityChanged = true;
+                    return;
+                }
+
+                // Orientation synchronisee
                 mob.rotationYaw = msg.yaw;
                 mob.prevRotationYaw = msg.yaw;
                 mob.rotationYawHead = msg.yaw;
@@ -126,45 +166,36 @@ public class PacketPossessInput implements IMessage {
                 mob.rotationPitch = msg.pitch;
                 mob.prevRotationPitch = msg.pitch;
 
-                float rad = msg.yaw * 0.017453292F;
-                double sin = MathHelper.sin(rad);
-                double cos = MathHelper.cos(rad);
-                double speed = getSpeedForMob(mob);
-
-                double mx = (msg.strafe * cos - msg.forward * sin) * speed;
-                double mz = (msg.forward * cos + msg.strafe * sin) * speed;
-
                 mob.motionX = mx;
                 mob.motionZ = mz;
 
                 if (isFlyingMob(mob)) {
                     mob.fallDistance = 0.0F;
                     double my = 0.0D;
-                    if (msg.jump) {
-                        my = (mob instanceof EntityDragon) ? 0.55D : 0.35D;
-                    } else if (msg.sneak) {
-                        my = (mob instanceof EntityDragon) ? -0.55D : -0.35D;
-                    }
+                    if (msg.jump) my = 0.35D;
+                    else if (msg.sneak) my = -0.35D;
                     mob.motionY = my;
-                    if (mob instanceof EntityDragon) {
-                        // L'EnderDragon est deplace directement sans blocage de phase/IA
-                        mob.noClip = true;
-                        mob.setLocationAndAngles(mob.posX + mx, mob.posY + my, mob.posZ + mz, msg.yaw, msg.pitch);
-                    } else {
-                        mob.move(MoverType.SELF, mx, my, mz);
-                    }
+                    mob.move(MoverType.SELF, mx, my, mz);
                 } else {
-                    // Mobs terrestres : saut manuel uniquement + gravite propre
+                    // Mobs terrestres : saut fluide et naturel (meme hauteur que le joueur ~1.25 bloc)
                     if (msg.jump && mob.onGround) {
-                        mob.motionY = 0.45D;
+                        double jumpVel = 0.42D;
+                        if (mob instanceof AbstractHorse) {
+                            jumpVel = 0.56D;
+                        } else if (mob instanceof EntitySpider || mob instanceof EntitySlime || mob instanceof EntityMagmaCube) {
+                            jumpVel = 0.50D;
+                        }
+                        mob.motionY = jumpVel;
                         mob.onGround = false;
+                        mob.isAirBorne = true;
                     }
+                    double prevY = mob.motionY;
                     mob.move(MoverType.SELF, mx, mob.motionY, mz);
-                    if (!mob.onGround) {
-                        mob.motionY -= 0.08D;
-                        mob.motionY *= 0.98D;
-                    } else if (mob.motionY < 0.0D) {
+                    if (mob.onGround) {
                         mob.motionY = 0.0D;
+                        mob.fallDistance = 0.0F;
+                    } else {
+                        mob.motionY = (prevY - 0.08D) * 0.9800000190734863D;
                     }
                 }
                 mob.velocityChanged = true;

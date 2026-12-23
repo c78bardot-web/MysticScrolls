@@ -25,6 +25,8 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
             new ResourceLocation(MysticScrolls.MODID, "textures/entity/infected_cocoon.png");
     private static final ResourceLocation TEXTURE_GLOW =
             new ResourceLocation(MysticScrolls.MODID, "textures/entity/infected_cocoon_glow.png");
+    public static final ResourceLocation TEXTURE_VEINS =
+            new ResourceLocation(MysticScrolls.MODID, "textures/entity/infected_veins.png");
 
     private final ModelInfectedCocoon model = new ModelInfectedCocoon();
 
@@ -36,13 +38,20 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
     @Override
     public void doRender(EntityInfectedCocoon entity, double x, double y, double z, float entityYaw, float partialTicks) {
         float age = entity.ticksExisted + partialTicks;
-        float emerge = Math.min(1.0F, age / 12.0F);
-        // Courbe ease-out cubique a l'apparition
+        boolean temp = entity.isTemporary();
+
+        float emerge = Math.min(1.0F, age / (temp ? 8.0F : 12.0F));
         float inv = 1.0F - emerge;
         float emergeEase = 1.0F - inv * inv * inv;
 
+        // Pour le cocon temporaire sur le mob : fondu de sortie entre le tick 16 et 24
+        float alpha = 1.0F;
+        if (temp && age > 16.0F) {
+            alpha = Math.max(0.0F, 1.0F - (age - 16.0F) / 8.0F);
+        }
+
         float breathe = (float) Math.sin(age * 0.14F);
-        float baseScale = 1.22F;
+        float baseScale = temp ? Math.max(1.05F, entity.height * 0.72F) : 1.22F;
         float scaleXZ = baseScale * (0.65F + 0.35F * emergeEase) * (1.0F + 0.025F * breathe);
         float scaleY  = baseScale * (0.20F + 0.80F * emergeEase) * (1.0F + 0.032F * (float) Math.cos(age * 0.14F));
 
@@ -53,15 +62,20 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         GlStateManager.enableRescaleNormal();
         GlStateManager.enableCull();
 
+        if (alpha < 0.99F) {
+            GlStateManager.enableBlend();
+            GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        }
+
         // 1. Passe principale eclairee
         this.bindEntityTexture(entity);
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, alpha);
         this.model.render(age, emergeEase);
 
-        // 2. Passe emissive (fissure cramoisie, veines & runes bleues) avec battement organique
+        // 2. Passe emissive (fissure cramoisie, veines & runes bleues)
         float lastBX = OpenGlHelper.lastBrightnessX;
         float lastBY = OpenGlHelper.lastBrightnessY;
-        float pulse = 0.68F + 0.32F * (0.5F + 0.5F * (float) Math.sin(age * 0.22F));
+        float pulse = (0.68F + 0.32F * (0.5F + 0.5F * (float) Math.sin(age * 0.22F))) * alpha;
 
         this.bindTexture(TEXTURE_GLOW);
         GlStateManager.enableBlend();
@@ -88,7 +102,7 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         return TEXTURE;
     }
 
-    /** Dessine deux yeux rouges lumineux plaques proprement sur le visage du joueur infecte. */
+    /** Yeux rouges infectes stylises (halo + coeur blanc-rose) pour le joueur. */
     public static class LayerInfectedEyes implements LayerRenderer<EntityLivingBase> {
         private final RenderPlayer renderer;
 
@@ -102,6 +116,8 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
             if (entity != Minecraft.getMinecraft().player || ClientState.active != Power.INFECTION.getId()) {
                 return;
             }
+            float pulse = 0.85F + 0.15F * (float) Math.sin((entity.ticksExisted + partialTicks) * 0.22F);
+
             GlStateManager.pushMatrix();
             if (entity.isSneaking()) {
                 GlStateManager.translate(0.0F, 0.2F, 0.0F);
@@ -111,16 +127,44 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
             GlStateManager.disableTexture2D();
             GlStateManager.disableLighting();
             GlStateManager.enableBlend();
+            GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             GlStateManager.disableCull();
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 
-            drawEyeQuad(-0.145D, -0.255D, -0.252D, -0.055D, -0.215D);
-            drawEyeQuad(0.055D, -0.255D, -0.252D, 0.145D, -0.215D);
+            // Halo cramoisi externe
+            drawStyledEye(-0.165D, -0.268D, -0.251D, -0.042D, -0.205D, 0.90F, 0.05F, 0.08F, 0.45F * pulse);
+            drawStyledEye(0.042D, -0.268D, -0.251D, 0.165D, -0.205D, 0.90F, 0.05F, 0.08F, 0.45F * pulse);
+
+            // Iris rouge vif en forme de pointe (style infection)
+            drawStyledEye(-0.150D, -0.252D, -0.252D, -0.055D, -0.220D, 1.00F, 0.08F, 0.12F, 1.00F);
+            drawStyledEye(0.055D, -0.252D, -0.252D, 0.150D, -0.220D, 1.00F, 0.08F, 0.12F, 1.00F);
+
+            // Coeur lumineux
+            drawStyledEye(-0.125D, -0.244D, -0.253D, -0.085D, -0.228D, 1.00F, 0.72F, 0.72F, 0.95F * pulse);
+            drawStyledEye(0.085D, -0.244D, -0.253D, 0.125D, -0.228D, 1.00F, 0.72F, 0.72F, 0.95F * pulse);
 
             GlStateManager.enableCull();
             GlStateManager.disableBlend();
             GlStateManager.enableLighting();
             GlStateManager.enableTexture2D();
+            GlStateManager.popMatrix();
+
+            // Calque de veines rouge cramoisi qui suit exactement les UVs du joueur
+            GlStateManager.pushMatrix();
+            GlStateManager.enableBlend();
+            GlStateManager.disableLighting();
+            GlStateManager.depthMask(false);
+            GlStateManager.depthFunc(GL11.GL_LEQUAL);
+            GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
+            this.renderer.bindTexture(TEXTURE_VEINS);
+            float veinAlpha = 0.65F + 0.25F * (float) Math.sin((entity.ticksExisted + partialTicks) * 0.16F);
+            GlStateManager.color(1.0F, 0.15F, 0.22F, veinAlpha);
+            this.renderer.getMainModel().render(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            GlStateManager.depthMask(true);
+            GlStateManager.enableLighting();
+            GlStateManager.disableBlend();
             GlStateManager.popMatrix();
         }
 
@@ -130,25 +174,35 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         }
     }
 
-    /** Dessine les yeux rouges lumineux devant la tete d'un mob ou boss possede. */
+    /** Yeux rouges infectes stylises avec halo pour les mobs et boss possedes. */
     public static void renderPossessedMobEyes(EntityLivingBase mob, double x, double y, double z, float partialTicks) {
         float yaw = mob.prevRotationYawHead + (mob.rotationYawHead - mob.prevRotationYawHead) * partialTicks;
+        float pulse = 0.85F + 0.15F * (float) Math.sin((mob.ticksExisted + partialTicks) * 0.25F);
+
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y + mob.getEyeHeight(), z);
         GlStateManager.rotate(-yaw, 0.0F, 1.0F, 0.0F);
 
         double forward = Math.max(0.32D, mob.width * 0.48D);
         double spread = Math.max(0.11D, mob.width * 0.18D);
-        double eyeSize = Math.max(0.045D, mob.width * 0.06D);
+        double eyeSize = Math.max(0.045D, mob.width * 0.065D);
 
         GlStateManager.disableTexture2D();
         GlStateManager.disableLighting();
         GlStateManager.enableBlend();
+        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         GlStateManager.disableCull();
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 
-        drawEyeQuad(-spread - eyeSize, -eyeSize * 0.6D, forward, -spread + eyeSize, eyeSize * 0.6D);
-        drawEyeQuad(spread - eyeSize, -eyeSize * 0.6D, forward, spread + eyeSize, eyeSize * 0.6D);
+        // Halo externe
+        drawStyledEye(-spread - eyeSize * 1.45D, -eyeSize * 0.9D, forward - 0.002D, -spread + eyeSize * 1.45D, eyeSize * 0.9D, 0.95F, 0.04F, 0.08F, 0.45F * pulse);
+        drawStyledEye(spread - eyeSize * 1.45D, -eyeSize * 0.9D, forward - 0.002D, spread + eyeSize * 1.45D, eyeSize * 0.9D, 0.95F, 0.04F, 0.08F, 0.45F * pulse);
+        // Iris rouge
+        drawStyledEye(-spread - eyeSize, -eyeSize * 0.55D, forward, -spread + eyeSize, eyeSize * 0.55D, 1.0F, 0.08F, 0.10F, 1.0F);
+        drawStyledEye(spread - eyeSize, -eyeSize * 0.55D, forward, spread + eyeSize, eyeSize * 0.55D, 1.0F, 0.08F, 0.10F, 1.0F);
+        // Coeur lumineux
+        drawStyledEye(-spread - eyeSize * 0.45D, -eyeSize * 0.25D, forward + 0.002D, -spread + eyeSize * 0.45D, eyeSize * 0.25D, 1.0F, 0.72F, 0.72F, 0.95F * pulse);
+        drawStyledEye(spread - eyeSize * 0.45D, -eyeSize * 0.25D, forward + 0.002D, spread + eyeSize * 0.45D, eyeSize * 0.25D, 1.0F, 0.72F, 0.72F, 0.95F * pulse);
 
         GlStateManager.enableCull();
         GlStateManager.disableBlend();
@@ -157,14 +211,44 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         GlStateManager.popMatrix();
     }
 
-    private static void drawEyeQuad(double x1, double y1, double z, double x2, double y2) {
+    /** Superpose des veines rouge cramoisi pulsantes sur le modele exact de n'importe quel mob/boss possede. */
+    public static void renderPossessedMobVeins(net.minecraft.client.renderer.entity.RenderLivingBase<?> renderer,
+                                               EntityLivingBase mob, float limbSwing, float limbSwingAmount,
+                                               float ageInTicks, float netHeadYaw, float headPitch, float scale) {
+        if (renderer == null || renderer.getMainModel() == null) return;
+        float veinAlpha = 0.62F + 0.28F * (float) Math.sin(ageInTicks * 0.16F);
+        float lastBX = OpenGlHelper.lastBrightnessX;
+        float lastBY = OpenGlHelper.lastBrightnessY;
+
+        GlStateManager.pushMatrix();
+        GlStateManager.enableBlend();
+        GlStateManager.disableLighting();
+        GlStateManager.depthMask(false);
+        GlStateManager.depthFunc(GL11.GL_LEQUAL);
+        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
+
+        renderer.bindTexture(TEXTURE_VEINS);
+        GlStateManager.color(1.0F, 0.15F, 0.22F, veinAlpha);
+        renderer.getMainModel().render(mob, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
+
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBX, lastBY);
+        GlStateManager.depthMask(true);
+        GlStateManager.enableLighting();
+        GlStateManager.disableBlend();
+        GlStateManager.popMatrix();
+    }
+
+    private static void drawStyledEye(double x1, double y1, double z, double x2, double y2,
+                                      float r, float g, float b, float a) {
         Tessellator tess = Tessellator.getInstance();
         BufferBuilder buf = tess.getBuffer();
         buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-        buf.pos(x1, y1, z).color(1.0F, 0.06F, 0.06F, 1.0F).endVertex();
-        buf.pos(x2, y1, z).color(1.0F, 0.06F, 0.06F, 1.0F).endVertex();
-        buf.pos(x2, y2, z).color(1.0F, 0.18F, 0.18F, 1.0F).endVertex();
-        buf.pos(x1, y2, z).color(1.0F, 0.18F, 0.18F, 1.0F).endVertex();
+        buf.pos(x1, y1, z).color(r, g, b, a).endVertex();
+        buf.pos(x2, y1, z).color(r, g, b, a).endVertex();
+        buf.pos(x2, y2, z).color(r, g, b, a).endVertex();
+        buf.pos(x1, y2, z).color(r, g, b, a).endVertex();
         tess.draw();
     }
 }

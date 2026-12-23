@@ -101,8 +101,10 @@ public class ServerEvents {
                 player.connection.setPlayerLocation(cocoon.posX, cocoon.posY, cocoon.posZ, player.rotationYaw, player.rotationPitch);
             }
             EntityLiving livingMob = (EntityLiving) mob;
-            if (!livingMob.isAIDisabled()) {
-                livingMob.setNoAI(true);
+            if (!(livingMob instanceof net.minecraft.entity.boss.EntityDragon)) {
+                if (!livingMob.isAIDisabled()) {
+                    livingMob.setNoAI(true);
+                }
             }
             livingMob.setAttackTarget(null);
             livingMob.getNavigator().clearPath();

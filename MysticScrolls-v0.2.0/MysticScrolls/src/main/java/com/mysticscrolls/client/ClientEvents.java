@@ -177,16 +177,18 @@ public class ClientEvents {
     }
 
     private static void syncCameraToHost(Minecraft mc, Entity host) {
-        host.rotationYaw = mc.player.rotationYaw;
-        host.prevRotationYaw = mc.player.prevRotationYaw;
+        float targetYaw = (host instanceof EntityDragon) ? (mc.player.rotationYaw + 180.0F) : mc.player.rotationYaw;
+        float targetPrevYaw = (host instanceof EntityDragon) ? (mc.player.prevRotationYaw + 180.0F) : mc.player.prevRotationYaw;
+        host.rotationYaw = targetYaw;
+        host.prevRotationYaw = targetPrevYaw;
         host.rotationPitch = mc.player.rotationPitch;
         host.prevRotationPitch = mc.player.prevRotationPitch;
         if (host instanceof EntityLivingBase) {
             EntityLivingBase living = (EntityLivingBase) host;
-            living.rotationYawHead = mc.player.rotationYawHead;
-            living.prevRotationYawHead = mc.player.prevRotationYawHead;
-            living.renderYawOffset = mc.player.rotationYaw;
-            living.prevRenderYawOffset = mc.player.prevRotationYaw;
+            living.rotationYawHead = targetYaw;
+            living.prevRotationYawHead = targetPrevYaw;
+            living.renderYawOffset = targetYaw;
+            living.prevRenderYawOffset = targetPrevYaw;
         }
     }
 
@@ -247,8 +249,28 @@ public class ClientEvents {
     @SubscribeEvent
     public static void onRenderLivingPost(RenderLivingEvent.Post<?> event) {
         if (ClientState.possessedMobId > 0 && event.getEntity().getEntityId() == ClientState.possessedMobId) {
+            EntityLivingBase mob = event.getEntity();
+            float pt = event.getPartialRenderTick();
+            float limbSwing = mob.limbSwing - mob.limbSwingAmount * (1.0F - pt);
+            float limbAmt = mob.prevLimbSwingAmount + (mob.limbSwingAmount - mob.prevLimbSwingAmount) * pt;
+            float age = mob.ticksExisted + pt;
+            float yawOffset = mob.prevRenderYawOffset + (mob.renderYawOffset - mob.prevRenderYawOffset) * pt;
+            float yawHead = mob.prevRotationYawHead + (mob.rotationYawHead - mob.prevRotationYawHead) * pt;
+            float netHeadYaw = yawHead - yawOffset;
+            float headPitch = mob.prevRotationPitch + (mob.rotationPitch - mob.prevRotationPitch) * pt;
+
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-            RenderInfectedCocoon.renderPossessedMobEyes(event.getEntity(), event.getX(), event.getY(), event.getZ(), event.getPartialRenderTick());
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(event.getX(), event.getY(), event.getZ());
+            GlStateManager.rotate(180.0F - yawOffset, 0.0F, 1.0F, 0.0F);
+            GlStateManager.enableRescaleNormal();
+            GlStateManager.scale(-1.0F, -1.0F, 1.0F);
+            GlStateManager.translate(0.0F, -1.501F, 0.0F);
+            RenderInfectedCocoon.renderPossessedMobVeins(event.getRenderer(), mob, limbSwing, limbAmt, age, netHeadYaw, headPitch, 0.0625F);
+            GlStateManager.disableRescaleNormal();
+            GlStateManager.popMatrix();
+
+            RenderInfectedCocoon.renderPossessedMobEyes(mob, event.getX(), event.getY(), event.getZ(), pt);
         }
     }
 
@@ -392,6 +414,32 @@ public class ClientEvents {
             fr.drawStringWithShadow(text, x, y, colors.get(i));
         }
         GlStateManager.popMatrix();
+
+        // Barre de vie liee en temps reel au mob/boss possede (affichee en haut de l'ecran)
+        if (ClientState.active == Power.INFECTION.getId() && ClientState.possessedMobId > 0) {
+            Entity host = mc.world.getEntityByID(ClientState.possessedMobId);
+            if (host instanceof EntityLivingBase) {
+                EntityLivingBase mob = (EntityLivingBase) host;
+                float hp = Math.max(0.0F, mob.getHealth());
+                float maxHp = Math.max(1.0F, mob.getMaxHealth());
+                float pct = Math.min(1.0F, hp / maxHp);
+
+                int barW = 182;
+                int barH = 8;
+                int bx = (sr.getScaledWidth() - barW) / 2;
+                int by = 18;
+
+                String label = mob.getName() + " — " + (int) Math.ceil(hp) + " / " + (int) Math.ceil(maxHp) + " PV";
+                int lw = fr.getStringWidth(label);
+                fr.drawStringWithShadow(label, (sr.getScaledWidth() - lw) / 2.0F, by - 11.0F, 0xFF6B6B);
+
+                net.minecraft.client.gui.Gui.drawRect(bx - 1, by - 1, bx + barW + 1, by + barH + 1, 0xCC0B0F19);
+                net.minecraft.client.gui.Gui.drawRect(bx, by, bx + barW, by + barH, 0xFF2B0A12);
+                net.minecraft.client.gui.Gui.drawRect(bx, by, bx + (int) (barW * pct), by + barH, 0xFFDC2626);
+                net.minecraft.client.gui.Gui.drawRect(bx, by, bx + (int) (barW * pct), by + 2, 0xFFFCA5A5);
+            }
+        }
+
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 

@@ -13,6 +13,7 @@ import com.mysticscrolls.entity.EntityElectricBall;
 import com.mysticscrolls.entity.EntityInfectedCocoon;
 import com.mysticscrolls.entity.EntityVoidOrb;
 import com.mysticscrolls.entity.EntityVoidSingularity;
+import com.mysticscrolls.network.PacketBeam;
 import com.mysticscrolls.network.PacketSync;
 
 import net.minecraft.client.Minecraft;
@@ -49,5 +50,13 @@ public class ClientProxy extends CommonProxy {
                 mc.displayGuiScreen(new GuiPowers());
             }
         });
+    }
+
+    @Override
+    public void handleBeam(final PacketBeam message) {
+        final Minecraft mc = Minecraft.getMinecraft();
+        mc.addScheduledTask(() ->
+                ClientState.addBeam(message.startX, message.startY, message.startZ,
+                        message.endX, message.endY, message.endZ, message.beamType, message.duration));
     }
 }

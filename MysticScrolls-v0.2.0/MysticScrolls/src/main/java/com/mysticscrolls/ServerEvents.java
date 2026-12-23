@@ -182,7 +182,11 @@ public class ServerEvents {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.player instanceof EntityPlayerMP) {
-            PlayerPowers.clearPossession(event.player);
+            if (PlayerPowers.isPossessing(event.player)) {
+                event.player.setInvisible(false);
+                event.player.setEntityInvulnerable(false);
+                PlayerPowers.clearPossession(event.player);
+            }
             PowerLogic.sync((EntityPlayerMP) event.player, false);
         }
     }

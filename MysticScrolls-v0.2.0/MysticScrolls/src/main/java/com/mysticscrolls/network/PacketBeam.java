@@ -1,8 +1,7 @@
 package com.mysticscrolls.network;
 
-import com.mysticscrolls.client.ClientState;
+import com.mysticscrolls.MysticScrolls;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.client.Minecraft;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
@@ -58,8 +57,7 @@ public class PacketBeam implements IMessage {
     public static class Handler implements IMessageHandler<PacketBeam, IMessage> {
         @Override
         public IMessage onMessage(final PacketBeam msg, MessageContext ctx) {
-            Minecraft.getMinecraft().addScheduledTask(() ->
-                    ClientState.addBeam(msg.startX, msg.startY, msg.startZ, msg.endX, msg.endY, msg.endZ, msg.beamType, msg.duration));
+            MysticScrolls.proxy.handleBeam(msg);
             return null;
         }
     }

@@ -100,7 +100,12 @@ public class ServerEvents {
             if (player.getDistanceSq(cocoon) > 0.25D) {
                 player.connection.setPlayerLocation(cocoon.posX, cocoon.posY, cocoon.posZ, player.rotationYaw, player.rotationPitch);
             }
-            ((EntityLiving) mob).setAttackTarget(null);
+            EntityLiving livingMob = (EntityLiving) mob;
+            if (!livingMob.isAIDisabled()) {
+                livingMob.setNoAI(true);
+            }
+            livingMob.setAttackTarget(null);
+            livingMob.getNavigator().clearPath();
             return;
         }
 

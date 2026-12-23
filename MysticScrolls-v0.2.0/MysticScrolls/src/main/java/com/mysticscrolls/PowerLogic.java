@@ -475,13 +475,13 @@ public final class PowerLogic {
         cocoon.setPositionAndRotation(player.posX, player.posY, player.posZ, player.rotationYaw, 0.0F);
         world.spawnEntity(cocoon);
 
-        // Desactive l'IA autonome du mob/boss
+        // Desactive completement l'IA autonome du mob/boss pour qu'il ne bouge pas tout seul
         target.setAttackTarget(null);
+        target.setRevengeTarget(null);
         target.getNavigator().clearPath();
         target.enablePersistence();
-        if (target instanceof EntityDragon) {
-            ((EntityDragon) target).setNoAI(true);
-        }
+        target.setNoAI(true);
+        target.stepHeight = 0.6F;
 
         player.setInvisible(true);
         player.setEntityInvulnerable(true);
@@ -514,8 +514,8 @@ public final class PowerLogic {
         Entity mobEntity = world.getEntityByID(mobId);
         if (mobEntity instanceof EntityLivingBase && mobEntity.isEntityAlive() && killHost) {
             EntityLivingBase living = (EntityLivingBase) mobEntity;
-            if (living instanceof EntityDragon) {
-                ((EntityDragon) living).setNoAI(false);
+            if (living instanceof EntityLiving) {
+                ((EntityLiving) living).setNoAI(false);
             }
             living.attackEntityFrom(DamageSource.causePlayerDamage(player), Float.MAX_VALUE);
             if (living.isEntityAlive()) {

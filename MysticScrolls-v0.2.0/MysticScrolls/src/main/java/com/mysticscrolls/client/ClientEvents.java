@@ -102,6 +102,10 @@ public class ClientEvents {
         }
 
         if (ClientState.possessedMobId > 0) {
+            // Immobilise totalement le joueur cote client dans le cocon pour eviter tout glitch de camera
+            mc.player.motionX = 0.0D;
+            mc.player.motionY = 0.0D;
+            mc.player.motionZ = 0.0D;
             Entity host = mc.world.getEntityByID(ClientState.possessedMobId);
             if (host != null && host.isEntityAlive()) {
                 if (mc.getRenderViewEntity() != host) {
@@ -143,6 +147,21 @@ public class ClientEvents {
         while (KEY_SKILL_4.isPressed()) { send(PacketAction.SKILL_4, 0); }
         while (KEY_SKILL_5.isPressed()) { send(PacketAction.SKILL_5, 0); }
         while (KEY_EXIT.isPressed())    { send(PacketAction.EXIT_POSSESS, 0); }
+    }
+
+    /** Synchronise la camera avant le rendu de chaque frame pour supprimer le glitch mob/joueur. */
+    @SubscribeEvent
+    public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) {
+            return;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.player != null && ClientState.possessedMobId > 0) {
+            Entity host = mc.getRenderViewEntity();
+            if (host != null && host != mc.player) {
+                syncCameraToHost(mc, host);
+            }
+        }
     }
 
     /** Synchronise en continu l'orientation de la camera avec les mouvements de souris du joueur. */

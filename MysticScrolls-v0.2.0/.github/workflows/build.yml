@@ -23,7 +23,7 @@ jobs:
           unzip -q gradle-4.9-bin.zip
 
       - name: Compiler le mod
-        working-directory: MysticScrolls
+        working-directory: MysticScrolls-v0.2.0
         run: ../gradle-4.9/bin/gradle build --no-daemon --stacktrace
 
       - name: Publier le .jar

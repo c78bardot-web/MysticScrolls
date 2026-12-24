@@ -24,6 +24,9 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
+import net.minecraft.entity.boss.EntityDragon;
+import net.minecraft.entity.boss.dragon.phase.PhaseList;
+import net.minecraft.util.math.BlockPos;
 
 @Mod.EventBusSubscriber(modid = MysticScrolls.MODID)
 public class ServerEvents {
@@ -83,32 +86,46 @@ public class ServerEvents {
         long time = world.getTotalWorldTime();
 
         // --- Gestion de la possession (Infection) ---
-        if (PlayerPowers.isPossessing(player)) {
+                if (PlayerPowers.isPossessing(player)) {
             Entity mob = world.getEntityByID(PlayerPowers.getPossessedMobId(player));
-            Entity cocoon = world.getEntityByID(PlayerPowers.getCocoonId(player));
-
-            if (!(mob instanceof EntityLiving) || !mob.isEntityAlive() || cocoon == null || !cocoon.isEntityAlive()) {
+            if (!(mob instanceof EntityLiving) || !mob.isEntityAlive()) {
                 PowerLogic.endPossession(player, true);
                 return;
             }
-            // Maintient le corps du joueur dans le cocon SANS reinitialiser sa camera (yaw/pitch)
-            boolean needsSyncPos = player.getDistanceSq(cocoon) > 0.25D;
-            player.setPosition(cocoon.posX, cocoon.posY, cocoon.posZ);
-            player.motionX = 0.0D;
-            player.motionY = 0.0D;
-            player.motionZ = 0.0D;
-            player.fallDistance = 0.0F;
-            if (needsSyncPos) {
-                player.connection.setPlayerLocation(cocoon.posX, cocoon.posY, cocoon.posZ, player.rotationYaw, player.rotationPitch);
-            }
-            EntityLiving livingMob = (EntityLiving) mob;
-            if (!(livingMob instanceof net.minecraft.entity.boss.EntityDragon)) {
-                if (!livingMob.isAIDisabled()) {
-                    livingMob.setNoAI(true);
+
+            // Verification du cocon (maintenu charge par ticket ForgeChunkManager)
+            Entity cocoon = world.getEntityByID(PlayerPowers.getCocoonId(player));
+            if (cocoon != null) {
+                if (!cocoon.isEntityAlive()) {
+                    PowerLogic.endPossession(player, true);
+                    return;
                 }
+            } else if (PlayerPowers.hasCocoonPos(player)
+                    && PlayerPowers.getCocoonDim(player) == world.provider.getDimension()) {
+                BlockPos cPos = new BlockPos(
+                        PlayerPowers.getCocoonX(player),
+                        PlayerPowers.getCocoonY(player),
+                        PlayerPowers.getCocoonZ(player));
+                if (world.isBlockLoaded(cPos)) {
+                    PowerLogic.endPossession(player, true);
+                    return;
+                }
+            }
+
+            EntityLiving livingMob = (EntityLiving) mob;
+            if (livingMob instanceof EntityDragon) {
+                EntityDragon dragon = (EntityDragon) livingMob;
+                if (dragon.getPhaseManager().getCurrentPhase().getType() != PhaseList.HOVER) {
+                    dragon.getPhaseManager().setPhase(PhaseList.HOVER);
+                }
+            } else if (!livingMob.isAIDisabled()) {
+                livingMob.setNoAI(true);
             }
             livingMob.setAttackTarget(null);
             livingMob.getNavigator().clearPath();
+
+            // Le joueur suit invisiblement le mob pour charger les chunks partout dans le monde
+            PowerLogic.syncPlayerToMob(player, livingMob, false);
             return;
         }
 
@@ -189,14 +206,30 @@ public class ServerEvents {
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.player instanceof EntityPlayerMP) {
-            if (PlayerPowers.isPossessing(event.player)) {
-                event.player.setInvisible(false);
-                event.player.setEntityInvulnerable(false);
-                PlayerPowers.clearPossession(event.player);
+                if (event.player instanceof EntityPlayerMP) {
+            EntityPlayerMP player = (EntityPlayerMP) event.player;
+            PowerLogic.releaseCocoonTicket(player.getUniqueID());
+            if (PlayerPowers.isPossessing(player)) {
+                player.setInvisible(false);
+                player.setEntityInvulnerable(false);
+                player.noClip = player.isSpectator();
+                if (!player.isCreative() && !player.isSpectator()) {
+                    player.capabilities.allowFlying = PlayerPowers.getSavedAllowFlying(player);
+                    player.capabilities.isFlying = PlayerPowers.getSavedIsFlying(player);
+                    player.sendPlayerAbilities();
+                }
+                if (PlayerPowers.hasCocoonPos(player)
+                        && PlayerPowers.getCocoonDim(player) == player.dimension) {
+                    player.setPositionAndUpdate(
+                            PlayerPowers.getCocoonX(player),
+                            PlayerPowers.getCocoonY(player),
+                            PlayerPowers.getCocoonZ(player));
+                }
+                PlayerPowers.clearPossession(player);
             }
-            PowerLogic.sync((EntityPlayerMP) event.player, false);
+            PowerLogic.sync(player, false);
         }
+
     }
 
     @SubscribeEvent
@@ -226,6 +259,7 @@ public class ServerEvents {
     @SubscribeEvent
     public static void onClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
         if (event.isWasDeath()) {
+            PowerLogic.releaseCocoonTicket(event.getOriginal().getUniqueID());
             PlayerPowers.copyFrom(event.getOriginal(), event.getEntityPlayer());
         }
     }

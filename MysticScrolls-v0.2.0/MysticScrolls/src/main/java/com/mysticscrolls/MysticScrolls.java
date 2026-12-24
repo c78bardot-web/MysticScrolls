@@ -7,6 +7,9 @@ import com.mysticscrolls.entity.EntityVoidOrb;
 import com.mysticscrolls.entity.EntityVoidSingularity;
 import com.mysticscrolls.network.Network;
 import com.mysticscrolls.proxy.CommonProxy;
+import java.util.List;
+import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeChunkManager;
 
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.Mod;
@@ -20,7 +23,7 @@ public class MysticScrolls {
 
     public static final String MODID = "mysticscrolls";
     public static final String NAME = "Mystic Scrolls";
-    public static final String VERSION = "0.2.6";
+    public static final String VERSION = "0.2.7";
 
     @Mod.Instance(MODID)
     public static MysticScrolls instance;
@@ -39,6 +42,15 @@ public class MysticScrolls {
                 EntityVoidSingularity.class, "void_singularity", 2, instance, 64, 5, false);
         EntityRegistry.registerModEntity(new ResourceLocation(MODID, "infected_cocoon"),
                 EntityInfectedCocoon.class, "infected_cocoon", 3, instance, 64, 5, false);
+        // Libere tout ticket de chunk orphelin apres redemarrage ou crash du serveur
+        ForgeChunkManager.setForcedChunkLoadingCallback(instance, new ForgeChunkManager.LoadingCallback() {
+            @Override
+            public void ticketsLoaded(List<ForgeChunkManager.Ticket> tickets, World world) {
+                for (ForgeChunkManager.Ticket ticket : tickets) {
+                    ForgeChunkManager.releaseTicket(ticket);
+                }
+            }
+        });
         proxy.preInit();
     }
 

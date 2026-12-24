@@ -163,15 +163,7 @@ public class PacketPossessInput implements IMessage {
                     if (msg.jump)  targetY += 0.50D;
                     if (msg.sneak) targetY -= 0.50D;
 
-                    // Inertie fluide (acceleration/deceleration progressive comme un vrai dragon)
-                    double lerp = (forward != 0.0F || strafe != 0.0F || msg.jump || msg.sneak) ? 0.16D : 0.06D;
-                    dragon.motionX += (targetX - dragon.motionX) * lerp;
-                    dragon.motionY += (targetY - dragon.motionY) * lerp;
-                    dragon.motionZ += (targetZ - dragon.motionZ) * lerp;
-
-                    // Legere ondulation organique des battements d'ailes
-                    double wingBob = Math.sin(dragon.ticksExisted * 0.22D) * 0.025D;
-
+                    dragon.setNoAI(true);
                     dragon.noClip = true;
                     dragon.fallDistance = 0.0F;
 
@@ -187,11 +179,14 @@ public class PacketPossessInput implements IMessage {
                     dragon.prevRotationYawHead = dragon.rotationYawHead;
                     dragon.rotationYawHead = dragonYaw;
 
-                    double nextX = dragon.posX + dragon.motionX;
-                    double nextY = dragon.posY + dragon.motionY + wingBob;
-                    double nextZ = dragon.posZ + dragon.motionZ;
+                    double nextX = dragon.posX + targetX;
+                    double nextY = dragon.posY + targetY;
+                    double nextZ = dragon.posZ + targetZ;
 
                     dragon.setPosition(nextX, nextY, nextZ);
+                    dragon.motionX = 0.0D;
+                    dragon.motionY = 0.0D;
+                    dragon.motionZ = 0.0D;
                     dragon.velocityChanged = true;
 
                     // Le joueur accompagne le dragon pour charger tous les chunks partout dans le monde

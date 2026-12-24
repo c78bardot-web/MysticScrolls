@@ -337,8 +337,7 @@ public class ClientEvents {
             RenderInfectedCocoon.renderPossessedMobVeins(event.getRenderer(), mob, limbSwing, limbAmt, age, netHeadYaw, headPitch, 0.0625F);
             GlStateManager.disableRescaleNormal();
             GlStateManager.popMatrix();
-
-            // Les yeux flottants desalignes sont retires : les veines cramoisies masquees en profondeur s'adaptent a tout mob.
+            RenderInfectedCocoon.renderPossessedMobEyes(mob, event.getX(), event.getY(), event.getZ(), pt);
         }
     }
 

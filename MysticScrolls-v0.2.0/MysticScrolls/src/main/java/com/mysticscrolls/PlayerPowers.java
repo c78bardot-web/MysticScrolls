@@ -67,9 +67,58 @@ public final class PlayerPowers {
         d.setInteger("cocoon_id", cocoonId);
     }
 
-    public static void clearPossession(EntityPlayer player) {
-        setPossession(player, -1, -1);
+        public static void setCocoonPos(EntityPlayer player, double x, double y, double z, int dim) {
+        NBTTagCompound d = data(player);
+        d.setBoolean("has_cocoon_pos", true);
+        d.setDouble("cocoon_x", x);
+        d.setDouble("cocoon_y", y);
+        d.setDouble("cocoon_z", z);
+        d.setInteger("cocoon_dim", dim);
     }
+
+    public static boolean hasCocoonPos(EntityPlayer player) {
+        return data(player).getBoolean("has_cocoon_pos");
+    }
+
+    public static double getCocoonX(EntityPlayer player) {
+        return data(player).getDouble("cocoon_x");
+    }
+
+    public static double getCocoonY(EntityPlayer player) {
+        return data(player).getDouble("cocoon_y");
+    }
+
+    public static double getCocoonZ(EntityPlayer player) {
+        return data(player).getDouble("cocoon_z");
+    }
+
+    public static int getCocoonDim(EntityPlayer player) {
+        return data(player).getInteger("cocoon_dim");
+    }
+
+    public static void setSavedFlight(EntityPlayer player, boolean allowFlying, boolean isFlying) {
+        NBTTagCompound d = data(player);
+        d.setBoolean("orig_allow_fly", allowFlying);
+        d.setBoolean("orig_is_fly", isFlying);
+    }
+
+    public static boolean getSavedAllowFlying(EntityPlayer player) {
+        return data(player).getBoolean("orig_allow_fly");
+    }
+
+    public static boolean getSavedIsFlying(EntityPlayer player) {
+        return data(player).getBoolean("orig_is_fly");
+    }
+
+    public static void clearPossession(EntityPlayer player) {
+        NBTTagCompound d = data(player);
+        d.setInteger("possessed_mob", -1);
+        d.setInteger("cocoon_id", -1);
+        d.setBoolean("has_cocoon_pos", false);
+        d.setBoolean("orig_allow_fly", false);
+        d.setBoolean("orig_is_fly", false);
+    }
+
 
     public static boolean isPossessing(EntityPlayer player) {
         return getPossessedMobId(player) > 0;

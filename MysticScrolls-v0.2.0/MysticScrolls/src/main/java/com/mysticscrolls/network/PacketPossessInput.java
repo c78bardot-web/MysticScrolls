@@ -29,6 +29,9 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
+import com.mysticscrolls.PowerLogic;
+import net.minecraft.entity.boss.dragon.phase.PhaseList;
+
 
 public class PacketPossessInput implements IMessage {
 
@@ -128,8 +131,10 @@ public class PacketPossessInput implements IMessage {
                 float yaw     = MathHelper.wrapDegrees(msg.yaw);
                 float pitch   = MathHelper.clamp(msg.pitch, -90.0F, 90.0F);
 
-                Entity cocoon = player.world.getEntityByID(PlayerPowers.getCocoonId(player));
-                double maxTether = (mob instanceof EntityDragon) ? 96.0D : 64.0D;
+                player.rotationYaw = yaw;
+                player.rotationPitch = pitch;
+
+
 
                 mob.stepHeight = 0.6F;
 
@@ -140,16 +145,23 @@ public class PacketPossessInput implements IMessage {
                 double speed = getSpeedForMob(mob);
 
                 // Vol fluide et naturel pour l'Ender Dragon (inertie + orientation alignee : Z/W avance, S recule)
+                                // Vol libre et fluide pour l'Ender Dragon (sans limite de distance au cocon)
                 if (mob instanceof EntityDragon) {
+                    EntityDragon dragon = (EntityDragon) mob;
+                    if (dragon.getPhaseManager().getCurrentPhase().getType() != PhaseList.HOVER) {
+                        dragon.getPhaseManager().setPhase(PhaseList.HOVER);
+                    }
+
                     double lookX = -sin * MathHelper.cos(pitchRad);
-                    double lookY = -MathHelper.sin(pitchRad);
+                    double lookY = -Math.sin(pitchRad);
                     double lookZ =  cos * MathHelper.cos(pitchRad);
 
-                    double rightX = -cos;
-                    double rightZ = -sin;
+                    // En Minecraft, strafe > 0 = gauche (Q/A), strafe < 0 = droite (D)
+                    double leftX = cos;
+                    double leftZ = sin;
 
-                    double targetX = (lookX * forward + rightX * strafe) * speed;
-                    double targetZ = (lookZ * forward + rightZ * strafe) * speed;
+                    double targetX = (lookX * forward + leftX * strafe) * speed;
+                    double targetZ = (lookZ * forward + leftZ * strafe) * speed;
                     double targetY = lookY * forward * speed * 0.85D;
 
                     if (msg.jump)  targetY += 0.50D;
@@ -157,49 +169,36 @@ public class PacketPossessInput implements IMessage {
 
                     // Inertie fluide (acceleration/deceleration progressive comme un vrai dragon)
                     double lerp = (forward != 0.0F || strafe != 0.0F || msg.jump || msg.sneak) ? 0.16D : 0.06D;
-                    mob.motionX += (targetX - mob.motionX) * lerp;
-                    mob.motionY += (targetY - mob.motionY) * lerp;
-                    mob.motionZ += (targetZ - mob.motionZ) * lerp;
+                    dragon.motionX += (targetX - dragon.motionX) * lerp;
+                    dragon.motionY += (targetY - dragon.motionY) * lerp;
+                    dragon.motionZ += (targetZ - dragon.motionZ) * lerp;
 
                     // Legere ondulation organique des battements d'ailes
-                    double wingBob = Math.sin(mob.ticksExisted * 0.22D) * 0.025D;
+                    double wingBob = Math.sin(dragon.ticksExisted * 0.22D) * 0.025D;
 
-                    mob.noClip = true;
-                    mob.fallDistance = 0.0F;
+                    dragon.noClip = true;
+                    dragon.fallDistance = 0.0F;
 
-                    // Garde la rotation alignee avec la camera et mob.getLookVec() (boules de feu / charge)
-                    float dragonYaw = yaw;
-                    mob.prevRotationYaw = mob.rotationYaw;
-                    mob.rotationYaw = dragonYaw;
-                    mob.prevRotationPitch = mob.rotationPitch;
-                    mob.rotationPitch = pitch * 0.6F;
-                    mob.prevRenderYawOffset = mob.renderYawOffset;
-                    mob.renderYawOffset = dragonYaw;
-                    mob.prevRotationYawHead = mob.rotationYawHead;
-                    mob.rotationYawHead = dragonYaw;
+                    // RenderDragon et dragonPartHead sont orientes a 180 degres par rapport aux autres mobs
+                    float dragonYaw = MathHelper.wrapDegrees(yaw + 180.0F);
+                    dragon.prevRotationYaw = dragon.rotationYaw;
+                    dragon.rotationYaw = dragonYaw;
+                    dragon.prevRotationPitch = dragon.rotationPitch;
+                    dragon.rotationPitch = pitch * 0.6F;
+                    dragon.prevRenderYawOffset = dragon.renderYawOffset;
+                    dragon.renderYawOffset = dragonYaw;
+                    dragon.prevRotationYawHead = dragon.rotationYawHead;
+                    dragon.rotationYawHead = dragonYaw;
 
-                    double nextX = mob.posX + mob.motionX;
-                    double nextY = mob.posY + mob.motionY + wingBob;
-                    double nextZ = mob.posZ + mob.motionZ;
+                    double nextX = dragon.posX + dragon.motionX;
+                    double nextY = dragon.posY + dragon.motionY + wingBob;
+                    double nextZ = dragon.posZ + dragon.motionZ;
 
-                    if (cocoon != null) {
-                        double dx = nextX - cocoon.posX;
-                        double dy = nextY - cocoon.posY;
-                        double dz = nextZ - cocoon.posZ;
-                        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                        if (dist > maxTether) {
-                            double scale = maxTether / dist;
-                            nextX = cocoon.posX + dx * scale;
-                            nextY = cocoon.posY + dy * scale;
-                            nextZ = cocoon.posZ + dz * scale;
-                            mob.motionX = 0.0D;
-                            mob.motionY = 0.0D;
-                            mob.motionZ = 0.0D;
-                        }
-                    }
+                    dragon.setPosition(nextX, nextY, nextZ);
+                    dragon.velocityChanged = true;
 
-                    mob.setPosition(nextX, nextY, nextZ);
-                    mob.velocityChanged = true;
+                    // Le joueur accompagne le dragon pour charger tous les chunks partout dans le monde
+                    PowerLogic.syncPlayerToMob(player, dragon, false);
                     return;
                 }
 
@@ -222,37 +221,12 @@ public class PacketPossessInput implements IMessage {
                     if (msg.jump) my = 0.35D;
                     else if (msg.sneak) my = -0.35D;
 
-                    if (cocoon != null) {
-                        double odx = mob.posX - cocoon.posX;
-                        double ody = mob.posY - cocoon.posY;
-                        double odz = mob.posZ - cocoon.posZ;
-                        double ndx = odx + mx;
-                        double ndy = ody + my;
-                        double ndz = odz + mz;
-                        double oldD = odx * odx + ody * ody + odz * odz;
-                        double newD = ndx * ndx + ndy * ndy + ndz * ndz;
-                        if (newD > maxTether * maxTether && newD > oldD) {
-                            mx = 0.0D;
-                            my = 0.0D;
-                            mz = 0.0D;
-                        }
                     }
                     mob.motionX = mx;
                     mob.motionY = my;
                     mob.motionZ = mz;
                     mob.move(MoverType.SELF, mx, my, mz);
                 } else {
-                    if (cocoon != null) {
-                        double odx = mob.posX - cocoon.posX;
-                        double odz = mob.posZ - cocoon.posZ;
-                        double ndx = odx + mx;
-                        double ndz = odz + mz;
-                        double oldHD = odx * odx + odz * odz;
-                        double newHD = ndx * ndx + ndz * ndz;
-                        if (newHD > maxTether * maxTether && newHD > oldHD) {
-                            mx = 0.0D;
-                            mz = 0.0D;
-                        }
                     }
                     mob.motionX = mx;
                     mob.motionZ = mz;
@@ -277,6 +251,7 @@ public class PacketPossessInput implements IMessage {
                     }
                 }
                 mob.velocityChanged = true;
+                PowerLogic.syncPlayerToMob(player, mob, false);
             });
             return null;
         }

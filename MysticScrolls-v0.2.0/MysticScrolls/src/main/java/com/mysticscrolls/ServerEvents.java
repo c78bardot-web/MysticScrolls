@@ -92,12 +92,13 @@ public class ServerEvents {
                 return;
             }
             // Maintient le corps du joueur dans le cocon SANS reinitialiser sa camera (yaw/pitch)
+            boolean needsSyncPos = player.getDistanceSq(cocoon) > 0.25D;
             player.setPosition(cocoon.posX, cocoon.posY, cocoon.posZ);
             player.motionX = 0.0D;
             player.motionY = 0.0D;
             player.motionZ = 0.0D;
             player.fallDistance = 0.0F;
-            if (player.getDistanceSq(cocoon) > 0.25D) {
+            if (needsSyncPos) {
                 player.connection.setPlayerLocation(cocoon.posX, cocoon.posY, cocoon.posZ, player.rotationYaw, player.rotationPitch);
             }
             EntityLiving livingMob = (EntityLiving) mob;

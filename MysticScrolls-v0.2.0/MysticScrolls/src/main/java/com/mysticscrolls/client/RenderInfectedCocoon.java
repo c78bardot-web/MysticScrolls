@@ -128,6 +128,9 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
             }
             this.renderer.getMainModel().bipedHead.postRender(0.0625F);
 
+            float lastBX = OpenGlHelper.lastBrightnessX;
+            float lastBY = OpenGlHelper.lastBrightnessY;
+
             GlStateManager.disableTexture2D();
             GlStateManager.disableLighting();
             GlStateManager.enableBlend();
@@ -147,6 +150,7 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
             drawSlantedEye(-0.132D, -0.242D, -0.072D, -0.227D, -0.253D, true,  1.00F, 0.80F, 0.82F, 0.98F * pulse);
             drawSlantedEye( 0.072D, -0.227D,  0.132D, -0.242D, -0.253D, false, 1.00F, 0.80F, 0.82F, 0.98F * pulse);
 
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBX, lastBY);
             GlStateManager.enableCull();
             GlStateManager.disableBlend();
             GlStateManager.enableLighting();
@@ -166,6 +170,7 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
             GlStateManager.color(1.0F, 0.15F, 0.22F, veinAlpha);
             this.renderer.getMainModel().render(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBX, lastBY);
             GlStateManager.depthMask(true);
             GlStateManager.enableLighting();
             GlStateManager.disableBlend();
@@ -190,6 +195,8 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         double forward = Math.max(0.32D, mob.width * 0.48D);
         double spread = Math.max(0.11D, mob.width * 0.18D);
         double eyeSize = Math.max(0.045D, mob.width * 0.065D);
+        float lastBX = OpenGlHelper.lastBrightnessX;
+        float lastBY = OpenGlHelper.lastBrightnessY;
 
         GlStateManager.disableTexture2D();
         GlStateManager.disableLighting();
@@ -208,6 +215,7 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         drawStyledEye(-spread - eyeSize * 0.45D, -eyeSize * 0.25D, forward + 0.002D, -spread + eyeSize * 0.45D, eyeSize * 0.25D, 1.0F, 0.72F, 0.72F, 0.95F * pulse);
         drawStyledEye(spread - eyeSize * 0.45D, -eyeSize * 0.25D, forward + 0.002D, spread + eyeSize * 0.45D, eyeSize * 0.25D, 1.0F, 0.72F, 0.72F, 0.95F * pulse);
 
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBX, lastBY);
         GlStateManager.enableCull();
         GlStateManager.disableBlend();
         GlStateManager.enableLighting();
@@ -242,6 +250,7 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
 
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBX, lastBY);
+        GlStateManager.depthFunc(GL11.GL_LEQUAL);
         GlStateManager.depthMask(true);
         GlStateManager.enableLighting();
         GlStateManager.disableBlend();

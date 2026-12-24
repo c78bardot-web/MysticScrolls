@@ -57,12 +57,15 @@ public final class BlueGlintRenderer {
         GlStateManager.disableLighting();
         GlStateManager.enableBlend();
         GlStateManager.depthMask(false);
+        float lastBX = OpenGlHelper.lastBrightnessX;
+        float lastBY = OpenGlHelper.lastBrightnessY;
         GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 
         // Contour bleu cyan translucide (alpha 0x42)
         renderModelQuads(model, 0x4220B8FF);
 
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBX, lastBY);
         GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         GlStateManager.depthMask(true);
         GlStateManager.disableBlend();

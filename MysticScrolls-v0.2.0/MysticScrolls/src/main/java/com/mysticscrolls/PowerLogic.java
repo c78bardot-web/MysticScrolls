@@ -327,7 +327,6 @@ public final class PowerLogic {
         WorldServer world = player.getServerWorld();
         Vec3d eye = player.getPositionEyes(1.0F);
         Vec3d look = player.getLook(1.0F);
-        Vec3d far = eye.add(look.scale(24.0D));
 
         // 1. Cherche une entite vivante sur la ligne de visee pour echanger de place
         EntityLivingBase swapTarget = findLookedLiving(player, 24.0D);
@@ -522,15 +521,18 @@ public final class PowerLogic {
         }
 
         Entity mobEntity = world.getEntityByID(mobId);
-        if (mobEntity instanceof EntityLivingBase && mobEntity.isEntityAlive() && killHost) {
-            EntityLivingBase living = (EntityLivingBase) mobEntity;
-            if (living instanceof EntityLiving) {
-                ((EntityLiving) living).setNoAI(false);
+        if (mobEntity instanceof EntityLivingBase) {
+            mobEntity.noClip = false;
+            if (mobEntity instanceof EntityLiving) {
+                ((EntityLiving) mobEntity).setNoAI(false);
             }
-            living.attackEntityFrom(DamageSource.causePlayerDamage(player), Float.MAX_VALUE);
-            if (living.isEntityAlive()) {
-                living.setHealth(0.0F);
-                living.onDeath(DamageSource.causePlayerDamage(player));
+            if (mobEntity.isEntityAlive() && killHost) {
+                EntityLivingBase living = (EntityLivingBase) mobEntity;
+                living.attackEntityFrom(DamageSource.causePlayerDamage(player), Float.MAX_VALUE);
+                if (living.isEntityAlive()) {
+                    living.setHealth(0.0F);
+                    living.onDeath(DamageSource.causePlayerDamage(player));
+                }
             }
         }
 

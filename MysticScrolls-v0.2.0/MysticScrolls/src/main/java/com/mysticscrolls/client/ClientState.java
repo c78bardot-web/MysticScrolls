@@ -41,6 +41,9 @@ public final class ClientState {
 
     public static void update(int active, int unlocked, int surchargeTicks, int weaponTicks,
                               int strikeCdTicks, int voidWalkTicks, int possessedMobId) {
+        if (ClientState.active != active || ClientState.possessedMobId != possessedMobId) {
+            ClientState.selectedSkillIndex = 0;
+        }
         ClientState.active = active;
         ClientState.unlocked = unlocked;
         ClientState.surchargeTicks = surchargeTicks;

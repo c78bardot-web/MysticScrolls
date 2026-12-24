@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.Vec3d;
 
@@ -23,9 +24,13 @@ public final class BeamAndChargeRenderer {
         EntityPlayer player = mc.player;
         if (player == null) return;
 
-        double camX = player.lastTickPosX + (player.posX - player.lastTickPosX) * partialTicks;
-        double camY = player.lastTickPosY + (player.posY - player.lastTickPosY) * partialTicks;
-        double camZ = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * partialTicks;
+        Entity view = mc.getRenderViewEntity() != null ? mc.getRenderViewEntity() : player;
+        double camX = view.lastTickPosX + (view.posX - view.lastTickPosX) * partialTicks;
+        double camY = view.lastTickPosY + (view.posY - view.lastTickPosY) * partialTicks;
+        double camZ = view.lastTickPosZ + (view.posZ - view.lastTickPosZ) * partialTicks;
+
+        float lastBX = OpenGlHelper.lastBrightnessX;
+        float lastBY = OpenGlHelper.lastBrightnessY;
 
         GlStateManager.pushMatrix();
         GlStateManager.translate(-camX, -camY, -camZ);
@@ -64,6 +69,7 @@ public final class BeamAndChargeRenderer {
             }
         }
 
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBX, lastBY);
         GlStateManager.enableCull();
         GlStateManager.disableBlend();
         GlStateManager.enableLighting();

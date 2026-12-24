@@ -21,6 +21,8 @@ public final class RenderVoidEntities {
             GlStateManager.disableTexture2D();
             GlStateManager.disableLighting();
             GlStateManager.enableBlend();
+            float lastBX = OpenGlHelper.lastBrightnessX;
+            float lastBY = OpenGlHelper.lastBrightnessY;
             GlStateManager.disableCull();
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 
@@ -28,6 +30,7 @@ public final class RenderVoidEntities {
             BeamAndChargeRenderer.drawSphere(x, cy, z, radius * 0.65F, 0.03F, 0.01F, 0.06F, 0.98F);
             BeamAndChargeRenderer.drawSphere(x, cy, z, radius, 0.65F, 0.20F, 0.98F, 0.55F);
 
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBX, lastBY);
             GlStateManager.enableCull();
             GlStateManager.disableBlend();
             GlStateManager.enableLighting();
@@ -49,6 +52,8 @@ public final class RenderVoidEntities {
             GlStateManager.disableTexture2D();
             GlStateManager.disableLighting();
             GlStateManager.enableBlend();
+            float lastBX = OpenGlHelper.lastBrightnessX;
+            float lastBY = OpenGlHelper.lastBrightnessY;
             GlStateManager.disableCull();
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 
@@ -56,6 +61,7 @@ public final class RenderVoidEntities {
             BeamAndChargeRenderer.drawSphere(x, cy, z, 0.55F * pulse, 0.01F, 0.0F, 0.03F, 1.0F);
             BeamAndChargeRenderer.drawSphere(x, cy, z, 0.85F * pulse, 0.58F, 0.15F, 0.95F, 0.42F);
 
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBX, lastBY);
             GlStateManager.enableCull();
             GlStateManager.disableBlend();
             GlStateManager.enableLighting();

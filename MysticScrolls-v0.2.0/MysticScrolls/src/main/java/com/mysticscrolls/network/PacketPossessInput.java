@@ -1,6 +1,7 @@
 package com.mysticscrolls.network;
 
 import com.mysticscrolls.PlayerPowers;
+import com.mysticscrolls.PowerLogic;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
@@ -9,6 +10,7 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.boss.EntityDragon;
 import net.minecraft.entity.boss.EntityWither;
+import net.minecraft.entity.boss.dragon.phase.PhaseList;
 import net.minecraft.entity.monster.EntityBlaze;
 import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.monster.EntityEnderman;
@@ -29,9 +31,6 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
-import com.mysticscrolls.PowerLogic;
-import net.minecraft.entity.boss.dragon.phase.PhaseList;
-
 
 public class PacketPossessInput implements IMessage {
 
@@ -134,8 +133,6 @@ public class PacketPossessInput implements IMessage {
                 player.rotationYaw = yaw;
                 player.rotationPitch = pitch;
 
-
-
                 mob.stepHeight = 0.6F;
 
                 float rad = yaw * 0.017453292F;
@@ -144,8 +141,7 @@ public class PacketPossessInput implements IMessage {
                 double cos = MathHelper.cos(rad);
                 double speed = getSpeedForMob(mob);
 
-                // Vol fluide et naturel pour l'Ender Dragon (inertie + orientation alignee : Z/W avance, S recule)
-                                // Vol libre et fluide pour l'Ender Dragon (sans limite de distance au cocon)
+                // Vol libre et fluide pour l'Ender Dragon (sans limite de distance au cocon)
                 if (mob instanceof EntityDragon) {
                     EntityDragon dragon = (EntityDragon) mob;
                     if (dragon.getPhaseManager().getCurrentPhase().getType() != PhaseList.HOVER) {
@@ -179,7 +175,8 @@ public class PacketPossessInput implements IMessage {
                     dragon.noClip = true;
                     dragon.fallDistance = 0.0F;
 
-                    // RenderDragon et dragonPartHead sont orientes a 180 degres par rapport aux autres mobs
+                    // RenderDragon et dragonPartHead sont orientes a 180 degres par rapport aux autres mobs :
+                    // la tete pointe vers (+sin(rotationYaw), -cos(rotationYaw)), donc on ajoute 180 degres au corps.
                     float dragonYaw = MathHelper.wrapDegrees(yaw + 180.0F);
                     dragon.prevRotationYaw = dragon.rotationYaw;
                     dragon.rotationYaw = dragonYaw;
@@ -202,7 +199,7 @@ public class PacketPossessInput implements IMessage {
                     return;
                 }
 
-                // Autres mobs
+                // Autres mobs (aucune limite de distance : le joueur suit le mob partout)
                 double mx = (strafe * cos - forward * sin) * speed;
                 double mz = (forward * cos + strafe * sin) * speed;
 
@@ -221,13 +218,11 @@ public class PacketPossessInput implements IMessage {
                     if (msg.jump) my = 0.35D;
                     else if (msg.sneak) my = -0.35D;
 
-                    }
                     mob.motionX = mx;
                     mob.motionY = my;
                     mob.motionZ = mz;
                     mob.move(MoverType.SELF, mx, my, mz);
                 } else {
-                    }
                     mob.motionX = mx;
                     mob.motionZ = mz;
                     if (msg.jump && mob.onGround) {
@@ -257,3 +252,4 @@ public class PacketPossessInput implements IMessage {
         }
     }
 }
+

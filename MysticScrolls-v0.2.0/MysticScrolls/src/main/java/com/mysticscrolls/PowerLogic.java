@@ -10,6 +10,12 @@ import com.mysticscrolls.network.Network;
 import com.mysticscrolls.network.PacketAction;
 import com.mysticscrolls.network.PacketBeam;
 import com.mysticscrolls.network.PacketSync;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.entity.boss.dragon.phase.PhaseList;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraftforge.common.ForgeChunkManager;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
@@ -77,7 +83,39 @@ public final class PowerLogic {
     private PowerLogic() {}
 
     // ------------------------------------------------------------------ synchro
+    private static final Map<UUID, ForgeChunkManager.Ticket> COCOON_TICKETS =
+        new ConcurrentHashMap<UUID, ForgeChunkManager.Ticket>();
 
+    public static void releaseCocoonTicket(UUID playerId) {
+        if (playerId == null) return;
+        ForgeChunkManager.Ticket ticket = COCOON_TICKETS.remove(playerId);
+        if (ticket != null) {
+            ForgeChunkManager.releaseTicket(ticket);
+        }
+    }
+
+    public static void syncPlayerToMob(EntityPlayerMP player, EntityLiving mob, boolean forceUpdate) {
+        if (player == null || mob == null) return;
+        boolean needsSync = forceUpdate || player.getDistanceSq(mob) > 4.0D;
+        player.setPosition(mob.posX, mob.posY, mob.posZ);
+        player.motionX = 0.0D;
+        player.motionY = 0.0D;
+        player.motionZ = 0.0D;
+        player.fallDistance = 0.0F;
+        player.noClip = true;
+        if (!player.isCreative() && !player.isSpectator()
+                && (!player.capabilities.allowFlying || !player.capabilities.isFlying)) {
+            player.capabilities.allowFlying = true;
+            player.capabilities.isFlying = true;
+            player.sendPlayerAbilities();
+        }
+        if (needsSync) {
+            player.connection.setPlayerLocation(
+                    mob.posX, mob.posY, mob.posZ, player.rotationYaw, player.rotationPitch);
+        }
+    }
+
+    
     public static void sync(EntityPlayerMP player, boolean openGui) {
         PacketSync packet = new PacketSync(
                 PlayerPowers.getActive(player).getId(),
@@ -463,51 +501,82 @@ public final class PowerLogic {
         }
     }
 
-    public static void startPossession(EntityPlayerMP player, EntityLiving target) {
+        public static void startPossession(EntityPlayerMP player, EntityLiving target) {
         if (PlayerPowers.isPossessing(player)) return;
         if (target == null || !target.isEntityAlive()) {
             return;
         }
 
         WorldServer world = player.getServerWorld();
+        double cx = player.posX;
+        double cy = player.posY;
+        double cz = player.posZ;
+        int dim = world.provider.getDimension();
+
         EntityInfectedCocoon cocoon = new EntityInfectedCocoon(world, player, target, false);
-        cocoon.setPositionAndRotation(player.posX, player.posY, player.posZ, player.rotationYaw, 0.0F);
+        cocoon.setPositionAndRotation(cx, cy, cz, player.rotationYaw, 0.0F);
         world.spawnEntity(cocoon);
 
-        // Cocon de transformation temporaire sur le mob (disparait a la fin de l'animation)
+        // Maintient le chunk du cocon charge meme si le joueur s'eloigne tres loin
+        releaseCocoonTicket(player.getUniqueID());
+        ForgeChunkManager.Ticket ticket = ForgeChunkManager.requestTicket(
+                MysticScrolls.instance, world, ForgeChunkManager.Type.NORMAL);
+        if (ticket != null) {
+            ForgeChunkManager.forceChunk(ticket, new ChunkPos(cocoon.getPosition()));
+            COCOON_TICKETS.put(player.getUniqueID(), ticket);
+        }
+
+        // Cocon de transformation temporaire sur le mob
         EntityInfectedCocoon mobCocoon = new EntityInfectedCocoon(world, player, target, true);
         mobCocoon.setPositionAndRotation(target.posX, target.posY, target.posZ, target.rotationYaw, 0.0F);
         world.spawnEntity(mobCocoon);
 
-        // Desactive completement l'IA autonome du mob/boss pour qu'il ne bouge pas tout seul
+        // Desactive l'IA autonome du mob/boss
         target.setAttackTarget(null);
         target.setRevengeTarget(null);
         target.getNavigator().clearPath();
         target.enablePersistence();
-        if (!(target instanceof EntityDragon)) {
-            target.setNoAI(true);
+        if (target instanceof EntityDragon) {
+            EntityDragon dragon = (EntityDragon) target;
+            dragon.setNoAI(false);
+            dragon.getPhaseManager().setPhase(PhaseList.HOVER);
+            dragon.noClip = true;
         } else {
-            ((EntityDragon) target).setNoAI(false);
-            target.noClip = true;
+            target.setNoAI(true);
         }
         target.stepHeight = 0.6F;
 
+        PlayerPowers.setSavedFlight(player, player.capabilities.allowFlying, player.capabilities.isFlying);
+        PlayerPowers.setCocoonPos(player, cx, cy, cz, dim);
+        PlayerPowers.setPossession(player, target.getEntityId(), cocoon.getEntityId());
+
         player.setInvisible(true);
         player.setEntityInvulnerable(true);
+        syncPlayerToMob(player, target, true);
 
-        PlayerPowers.setPossession(player, target.getEntityId(), cocoon.getEntityId());
-        world.playSound(null, player.posX, player.posY, player.posZ,
+        world.playSound(null, cx, cy, cz,
                 SoundEvents.ENTITY_SLIME_SQUISH, SoundCategory.PLAYERS, 1.4F, 0.5F);
-        world.spawnParticle(EnumParticleTypes.SMOKE_LARGE, player.posX, player.posY + 1.0D, player.posZ, 30, 0.5D, 0.8D, 0.5D, 0.05D);
+        world.spawnParticle(EnumParticleTypes.SMOKE_LARGE, cx, cy + 1.0D, cz, 30, 0.5D, 0.8D, 0.5D, 0.05D);
 
         msg(player, "Possession : " + target.getName() + " ([X] pour quitter)");
         sync(player, false);
     }
 
-    public static void endPossession(EntityPlayerMP player, boolean killHost) {
+        public static void endPossession(EntityPlayerMP player, boolean killHost) {
         int mobId = PlayerPowers.getPossessedMobId(player);
         int cocoonId = PlayerPowers.getCocoonId(player);
+
+        // Lire AVANT clearPossession() qui remet ces valeurs a zero
+        boolean hasCocoonPos = PlayerPowers.hasCocoonPos(player);
+        double cx = PlayerPowers.getCocoonX(player);
+        double cy = PlayerPowers.getCocoonY(player);
+        double cz = PlayerPowers.getCocoonZ(player);
+        int cdim = PlayerPowers.getCocoonDim(player);
+        boolean origAllowFly = PlayerPowers.getSavedAllowFlying(player);
+        boolean origIsFly = PlayerPowers.getSavedIsFlying(player);
+
         PlayerPowers.clearPossession(player);
+        releaseCocoonTicket(player.getUniqueID());
 
         WorldServer world = player.getServerWorld();
         Entity cocoonEntity = world.getEntityByID(cocoonId);
@@ -518,6 +587,8 @@ public final class PowerLogic {
             world.playSound(null, cocoonEntity.posX, cocoonEntity.posY, cocoonEntity.posZ,
                     SoundEvents.ENTITY_SLIME_SQUISH, SoundCategory.PLAYERS, 1.4F, 0.7F);
             cocoonEntity.setDead();
+        } else if (hasCocoonPos && cdim == world.provider.getDimension()) {
+            player.setPositionAndUpdate(cx, cy, cz);
         }
 
         Entity mobEntity = world.getEntityByID(mobId);
@@ -538,6 +609,12 @@ public final class PowerLogic {
 
         player.setInvisible(false);
         player.setEntityInvulnerable(false);
+        player.noClip = player.isSpectator();
+        if (!player.isCreative() && !player.isSpectator()) {
+            player.capabilities.allowFlying = origAllowFly;
+            player.capabilities.isFlying = origIsFly;
+            player.sendPlayerAbilities();
+        }
         player.fallDistance = 0.0F;
         msg(player, "Fin de possession — Cocon ouvert");
         sync(player, false);
@@ -554,7 +631,7 @@ public final class PowerLogic {
         EntityLiving mob = getControlledMob(player);
         if (mob == null || PlayerPowers.timerLeft(player, "cd_mob_1") > 0) return;
         WorldServer world = player.getServerWorld();
-        Vec3d look = mob.getLookVec();
+        Vec3d look = (mob instanceof EntityDragon) ? player.getLook(1.0F) : mob.getLookVec();
         mob.swingArm(EnumHand.MAIN_HAND);
 
         // 1. Ender Dragon : Boule de feu du Dragon
@@ -698,7 +775,7 @@ public final class PowerLogic {
         EntityLiving mob = getControlledMob(player);
         if (mob == null || PlayerPowers.timerLeft(player, "cd_mob_2") > 0) return;
         WorldServer world = player.getServerWorld();
-        Vec3d look = mob.getLookVec();
+        Vec3d look = (mob instanceof EntityDragon) ? player.getLook(1.0F) : mob.getLookVec();
 
         if (mob instanceof EntityDragon) {
             // Charge aerienne et battement d'ailes

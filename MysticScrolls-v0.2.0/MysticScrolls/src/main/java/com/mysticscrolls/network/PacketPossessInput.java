@@ -197,15 +197,21 @@ public class PacketPossessInput implements IMessage {
                     double velocityZ = velocity.z + (targetZ - velocity.z) * lerp;
                     DRAGON_VELOCITIES.put(player.getUniqueID(), new Vec3d(velocityX, velocityY, velocityZ));
 
-                    double safeY = dragon.posY + velocityY;
-                    if (safeY < 2.0D) {
-                        safeY = 2.0D;
-                        velocityY = safeY - dragon.posY;
+                    double nextY = dragon.posY + velocityY;
+                    if (nextY < 2.0D) {
+                        nextY = 2.0D;
+                        velocityY = nextY - dragon.posY;
                     }
+                    double nextX = dragon.posX + velocityX;
+                    double nextZ = dragon.posZ + velocityZ;
+
+                    dragon.prevPosX = dragon.posX;
+                    dragon.prevPosY = dragon.posY;
+                    dragon.prevPosZ = dragon.posZ;
                     dragon.motionX = velocityX;
                     dragon.motionY = velocityY;
                     dragon.motionZ = velocityZ;
-                    dragon.move(MoverType.SELF, velocityX, velocityY, velocityZ);
+                    dragon.setPosition(nextX, nextY, nextZ);
                     dragon.velocityChanged = true;
 
                     // Le joueur accompagne le dragon pour charger tous les chunks partout dans le monde

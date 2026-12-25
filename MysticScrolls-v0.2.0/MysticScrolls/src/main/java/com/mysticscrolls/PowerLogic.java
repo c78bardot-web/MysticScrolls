@@ -540,9 +540,11 @@ public final class PowerLogic {
         target.enablePersistence();
         if (target instanceof EntityDragon) {
             EntityDragon dragon = (EntityDragon) target;
-            dragon.setNoAI(false);
-            dragon.getPhaseManager().setPhase(PhaseList.HOVER);
+            dragon.setNoAI(true);
             dragon.noClip = true;
+            dragon.motionX = 0.0D;
+            dragon.motionY = 0.0D;
+            dragon.motionZ = 0.0D;
         } else {
             target.setNoAI(true);
         }

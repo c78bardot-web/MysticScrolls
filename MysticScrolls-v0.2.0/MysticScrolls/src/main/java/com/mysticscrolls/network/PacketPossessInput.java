@@ -13,7 +13,6 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.boss.EntityDragon;
 import net.minecraft.entity.boss.EntityWither;
-import net.minecraft.entity.boss.dragon.phase.PhaseHover;
 import net.minecraft.entity.boss.dragon.phase.PhaseList;
 import net.minecraft.entity.monster.EntityBlaze;
 import net.minecraft.entity.monster.EntityCreeper;
@@ -34,7 +33,6 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
@@ -157,9 +155,8 @@ public class PacketPossessInput implements IMessage {
                 // Vol libre et fluide pour l'Ender Dragon (sans limite de distance au cocon)
                 if (mob instanceof EntityDragon) {
                     EntityDragon dragon = (EntityDragon) mob;
-                    if (dragon.getPhaseManager().getCurrentPhase().getType() != PhaseList.HOVER) {
-                        dragon.getPhaseManager().setPhase(PhaseList.HOVER);
-                    }
+                    dragon.setNoAI(true);
+                    dragon.noClip = true;
 
                     double lookX = -sin * MathHelper.cos(pitchRad);
                     double lookY = -Math.sin(pitchRad);
@@ -219,15 +216,18 @@ public class PacketPossessInput implements IMessage {
                     double velocityZ = velocity.z + (targetZ - velocity.z) * lerp;
                     DRAGON_VELOCITIES.put(player.getUniqueID(), new Vec3d(velocityX, velocityY, velocityZ));
 
-                            double destinationX = dragon.posX + velocityX * 12.0D;
-                            double destinationY = dragon.posY + velocityY * 12.0D;
-                            double destinationZ = dragon.posZ + velocityZ * 12.0D;
-                            int terrainY = dragon.world.getTopSolidOrLiquidBlock(new BlockPos(destinationX, destinationY, destinationZ)).getY();
-                            destinationY = Math.max(destinationY, terrainY + 10.0D);
-                            Vec3d targetLocation = new Vec3d(destinationX, destinationY, destinationZ);
-                        PhaseHover hover = (PhaseHover) dragon.getPhaseManager().getCurrentPhase();
-                        ObfuscationReflectionHelper.setPrivateValue(
-                            PhaseHover.class, hover, targetLocation, new String[] {"targetLocation"});
+                    double safeY = dragon.posY + velocityY;
+                    int terrainY = dragon.world.getTopSolidOrLiquidBlock(
+                            new BlockPos(dragon.posX + velocityX, safeY, dragon.posZ + velocityZ)).getY();
+                    if (safeY < terrainY + 8.0D) {
+                        safeY = terrainY + 8.0D;
+                        velocityY = Math.max(0.0D, safeY - dragon.posY);
+                    }
+                    dragon.motionX = velocityX;
+                    dragon.motionY = velocityY;
+                    dragon.motionZ = velocityZ;
+                    dragon.move(MoverType.SELF, velocityX, velocityY, velocityZ);
+                    dragon.velocityChanged = true;
 
                     // Le joueur accompagne le dragon pour charger tous les chunks partout dans le monde
                     PowerLogic.syncPlayerToMob(player, dragon, false);

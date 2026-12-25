@@ -114,10 +114,8 @@ public class ServerEvents {
 
             EntityLiving livingMob = (EntityLiving) mob;
             if (livingMob instanceof EntityDragon) {
-                EntityDragon dragon = (EntityDragon) livingMob;
-                if (dragon.getPhaseManager().getCurrentPhase().getType() != PhaseList.HOVER) {
-                    dragon.getPhaseManager().setPhase(PhaseList.HOVER);
-                }
+                livingMob.setNoAI(true);
+                livingMob.noClip = true;
             } else if (!livingMob.isAIDisabled()) {
                 livingMob.setNoAI(true);
             }

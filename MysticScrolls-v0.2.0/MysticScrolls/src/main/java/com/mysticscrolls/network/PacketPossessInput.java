@@ -13,6 +13,7 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.boss.EntityDragon;
 import net.minecraft.entity.boss.EntityWither;
+import net.minecraft.entity.boss.dragon.phase.PhaseHover;
 import net.minecraft.entity.boss.dragon.phase.PhaseList;
 import net.minecraft.entity.monster.EntityBlaze;
 import net.minecraft.entity.monster.EntityCreeper;
@@ -32,6 +33,7 @@ import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
@@ -199,15 +201,13 @@ public class PacketPossessInput implements IMessage {
                     double velocityZ = velocity.z + (targetZ - velocity.z) * lerp;
                     DRAGON_VELOCITIES.put(player.getUniqueID(), new Vec3d(velocityX, velocityY, velocityZ));
 
-                    double nextX = dragon.posX + velocityX;
-                    double nextY = dragon.posY + velocityY;
-                    double nextZ = dragon.posZ + velocityZ;
-
-                    dragon.setPosition(nextX, nextY, nextZ);
-                    dragon.motionX = 0.0D;
-                    dragon.motionY = 0.0D;
-                    dragon.motionZ = 0.0D;
-                    dragon.velocityChanged = true;
+                        Vec3d targetLocation = new Vec3d(
+                            dragon.posX + velocityX * 12.0D,
+                            dragon.posY + velocityY * 12.0D,
+                            dragon.posZ + velocityZ * 12.0D);
+                        PhaseHover hover = (PhaseHover) dragon.getPhaseManager().getCurrentPhase();
+                        ObfuscationReflectionHelper.setPrivateValue(
+                            PhaseHover.class, hover, targetLocation, new String[] {"targetLocation"});
 
                     // Le joueur accompagne le dragon pour charger tous les chunks partout dans le monde
                     PowerLogic.syncPlayerToMob(player, dragon, false);

@@ -602,7 +602,7 @@ public final class PowerLogic {
                 EntityLiving livingHost = (EntityLiving) mobEntity;
                 livingHost.setNoAI(false);
                 if (dragonHost) {
-                    ((EntityDragon) mobEntity).getPhaseManager().setPhase(PhaseList.CIRCLING);
+                    ((EntityDragon) mobEntity).getPhaseManager().setPhase(PhaseList.HOVER);
                 }
             }
             if (mobEntity.isEntityAlive() && killHost && !dragonHost) {

@@ -219,12 +219,12 @@ public class PacketPossessInput implements IMessage {
                     double velocityZ = velocity.z + (targetZ - velocity.z) * lerp;
                     DRAGON_VELOCITIES.put(player.getUniqueID(), new Vec3d(velocityX, velocityY, velocityZ));
 
-                            double targetX = dragon.posX + velocityX * 12.0D;
-                            double targetY = dragon.posY + velocityY * 12.0D;
-                            double targetZ = dragon.posZ + velocityZ * 12.0D;
-                            int terrainY = dragon.world.getTopSolidOrLiquidBlock(new BlockPos(targetX, targetY, targetZ)).getY();
-                            targetY = Math.max(targetY, terrainY + 10.0D);
-                            Vec3d targetLocation = new Vec3d(targetX, targetY, targetZ);
+                            double destinationX = dragon.posX + velocityX * 12.0D;
+                            double destinationY = dragon.posY + velocityY * 12.0D;
+                            double destinationZ = dragon.posZ + velocityZ * 12.0D;
+                            int terrainY = dragon.world.getTopSolidOrLiquidBlock(new BlockPos(destinationX, destinationY, destinationZ)).getY();
+                            destinationY = Math.max(destinationY, terrainY + 10.0D);
+                            Vec3d targetLocation = new Vec3d(destinationX, destinationY, destinationZ);
                         PhaseHover hover = (PhaseHover) dragon.getPhaseManager().getCurrentPhase();
                         ObfuscationReflectionHelper.setPrivateValue(
                             PhaseHover.class, hover, targetLocation, new String[] {"targetLocation"});

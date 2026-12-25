@@ -3,6 +3,9 @@ package com.mysticscrolls.network;
 import com.mysticscrolls.PlayerPowers;
 import com.mysticscrolls.PowerLogic;
 import io.netty.buffer.ByteBuf;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.MoverType;
@@ -28,11 +31,18 @@ import net.minecraft.entity.passive.EntityOcelot;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 public class PacketPossessInput implements IMessage {
+
+    private static final Map<UUID, Vec3d> DRAGON_VELOCITIES = new HashMap<UUID, Vec3d>();
+
+    public static void clearDragonVelocity(UUID playerId) {
+        DRAGON_VELOCITIES.remove(playerId);
+    }
 
     public float forward;
     public float strafe;
@@ -163,7 +173,7 @@ public class PacketPossessInput implements IMessage {
                     if (msg.jump)  targetY += 0.50D;
                     if (msg.sneak) targetY -= 0.50D;
 
-                    dragon.setNoAI(true);
+                    dragon.setNoAI(false);
                     dragon.noClip = true;
                     dragon.fallDistance = 0.0F;
 
@@ -179,9 +189,19 @@ public class PacketPossessInput implements IMessage {
                     dragon.prevRotationYawHead = dragon.rotationYawHead;
                     dragon.rotationYawHead = dragonYaw;
 
-                    double nextX = dragon.posX + targetX;
-                    double nextY = dragon.posY + targetY;
-                    double nextZ = dragon.posZ + targetZ;
+                    Vec3d velocity = DRAGON_VELOCITIES.get(player.getUniqueID());
+                    if (velocity == null) {
+                        velocity = Vec3d.ZERO;
+                    }
+                    double lerp = (forward != 0.0F || strafe != 0.0F || msg.jump || msg.sneak) ? 0.16D : 0.06D;
+                    double velocityX = velocity.x + (targetX - velocity.x) * lerp;
+                    double velocityY = velocity.y + (targetY - velocity.y) * lerp;
+                    double velocityZ = velocity.z + (targetZ - velocity.z) * lerp;
+                    DRAGON_VELOCITIES.put(player.getUniqueID(), new Vec3d(velocityX, velocityY, velocityZ));
+
+                    double nextX = dragon.posX + velocityX;
+                    double nextY = dragon.posY + velocityY;
+                    double nextZ = dragon.posZ + velocityZ;
 
                     dragon.setPosition(nextX, nextY, nextZ);
                     dragon.motionX = 0.0D;

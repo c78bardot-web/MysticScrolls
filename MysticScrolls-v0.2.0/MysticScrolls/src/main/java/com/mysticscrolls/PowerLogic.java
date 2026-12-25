@@ -506,6 +506,7 @@ public final class PowerLogic {
         if (target == null || !target.isEntityAlive()) {
             return;
         }
+        PacketPossessInput.clearDragonVelocity(player.getUniqueID());
 
         WorldServer world = player.getServerWorld();
         double cx = player.posX;
@@ -538,7 +539,7 @@ public final class PowerLogic {
         target.enablePersistence();
         if (target instanceof EntityDragon) {
             EntityDragon dragon = (EntityDragon) target;
-            dragon.setNoAI(true);
+            dragon.setNoAI(false);
             dragon.getPhaseManager().setPhase(PhaseList.HOVER);
             dragon.noClip = true;
         } else {
@@ -565,6 +566,7 @@ public final class PowerLogic {
         public static void endPossession(EntityPlayerMP player, boolean killHost) {
         int mobId = PlayerPowers.getPossessedMobId(player);
         int cocoonId = PlayerPowers.getCocoonId(player);
+            PacketPossessInput.clearDragonVelocity(player.getUniqueID());
 
         // Lire AVANT clearPossession() qui remet ces valeurs a zero
         boolean hasCocoonPos = PlayerPowers.hasCocoonPos(player);

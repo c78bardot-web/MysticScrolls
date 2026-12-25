@@ -9,6 +9,7 @@ import com.mysticscrolls.entity.EntityVoidSingularity;
 import com.mysticscrolls.network.Network;
 import com.mysticscrolls.network.PacketAction;
 import com.mysticscrolls.network.PacketBeam;
+import com.mysticscrolls.network.PacketPossessInput;
 import com.mysticscrolls.network.PacketSync;
 import java.util.Map;
 import java.util.UUID;

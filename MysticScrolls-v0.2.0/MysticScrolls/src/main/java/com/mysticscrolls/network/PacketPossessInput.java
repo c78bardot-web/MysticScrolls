@@ -40,9 +40,22 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 public class PacketPossessInput implements IMessage {
 
     private static final Map<UUID, Vec3d> DRAGON_VELOCITIES = new HashMap<UUID, Vec3d>();
+    private static final Map<Integer, Vec3d> DRAGON_CONTROL_MOTION = new HashMap<Integer, Vec3d>();
 
     public static void clearDragonVelocity(UUID playerId) {
         DRAGON_VELOCITIES.remove(playerId);
+    }
+
+    public static Vec3d getDragonControlMotion(int dragonId) {
+        return DRAGON_CONTROL_MOTION.get(dragonId);
+    }
+
+    public static void setDragonControlMotion(int dragonId, Vec3d motion) {
+        DRAGON_CONTROL_MOTION.put(dragonId, motion);
+    }
+
+    public static void clearDragonControlMotion(int dragonId) {
+        DRAGON_CONTROL_MOTION.remove(dragonId);
     }
 
     public float forward;
@@ -212,6 +225,7 @@ public class PacketPossessInput implements IMessage {
                     dragon.motionY = velocityY;
                     dragon.motionZ = velocityZ;
                     dragon.setPosition(nextX, nextY, nextZ);
+                    setDragonControlMotion(dragon.getEntityId(), new Vec3d(velocityX, velocityY, velocityZ));
                     dragon.velocityChanged = true;
 
                     // Le joueur accompagne le dragon pour charger tous les chunks partout dans le monde

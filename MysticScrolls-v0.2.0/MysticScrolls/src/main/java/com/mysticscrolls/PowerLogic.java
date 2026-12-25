@@ -508,6 +508,7 @@ public final class PowerLogic {
             return;
         }
         PacketPossessInput.clearDragonVelocity(player.getUniqueID());
+        PacketPossessInput.clearDragonControlMotion(target.getEntityId());
 
         WorldServer world = player.getServerWorld();
         double cx = player.posX;
@@ -570,6 +571,7 @@ public final class PowerLogic {
         int mobId = PlayerPowers.getPossessedMobId(player);
         int cocoonId = PlayerPowers.getCocoonId(player);
             PacketPossessInput.clearDragonVelocity(player.getUniqueID());
+        PacketPossessInput.clearDragonControlMotion(mobId);
 
         // Lire AVANT clearPossession() qui remet ces valeurs a zero
         boolean hasCocoonPos = PlayerPowers.hasCocoonPos(player);

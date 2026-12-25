@@ -186,8 +186,8 @@ public class ClientEvents {
         host.prevRotationPitch = mc.player.prevRotationPitch;
         if (host instanceof EntityLivingBase) {
             EntityLivingBase living = (EntityLivingBase) host;
-            float modelYaw = host instanceof EntityDragon ? targetYaw + 180.0F : targetYaw;
-            float previousModelYaw = host instanceof EntityDragon ? targetPrevYaw + 180.0F : targetPrevYaw;
+            float modelYaw = targetYaw;
+            float previousModelYaw = targetPrevYaw;
             living.rotationYawHead = modelYaw;
             living.prevRotationYawHead = previousModelYaw;
             living.renderYawOffset = modelYaw;

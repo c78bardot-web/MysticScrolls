@@ -173,30 +173,11 @@ public class PacketPossessInput implements IMessage {
                     if (msg.jump)  targetY += 0.50D;
                     if (msg.sneak) targetY -= 0.50D;
 
-                    dragon.setNoAI(false);
+                    dragon.setNoAI(true);
                     dragon.noClip = true;
                     dragon.fallDistance = 0.0F;
 
-                    int terrainBelowDragon = dragon.world.getTopSolidOrLiquidBlock(
-                            new BlockPos(dragon.posX, 0.0D, dragon.posZ)).getY();
-                    double safeDragonY = terrainBelowDragon + 10.0D;
-                    if (dragon.posY < safeDragonY) {
-                        dragon.setPosition(dragon.posX, safeDragonY, dragon.posZ);
-                        dragon.motionX = 0.0D;
-                        dragon.motionY = 0.0D;
-                        dragon.motionZ = 0.0D;
-                        for (double[] movementOffset : dragon.ringBuffer) {
-                            movementOffset[0] = dragon.rotationYaw;
-                            movementOffset[1] = safeDragonY;
-                            movementOffset[2] = 0.0D;
-                        }
-                        dragon.ringBufferIndex = -1;
-                        DRAGON_VELOCITIES.put(player.getUniqueID(), Vec3d.ZERO);
-                    }
-
-                    // RenderDragon et dragonPartHead sont orientes a 180 degres par rapport aux autres mobs :
-                    // la tete pointe vers (+sin(rotationYaw), -cos(rotationYaw)), donc on ajoute 180 degres au corps.
-                    float dragonYaw = MathHelper.wrapDegrees(yaw + 180.0F);
+                    float dragonYaw = MathHelper.wrapDegrees(yaw);
                     dragon.prevRotationYaw = dragon.rotationYaw;
                     dragon.rotationYaw = dragonYaw;
                     dragon.prevRotationPitch = dragon.rotationPitch;
@@ -217,11 +198,9 @@ public class PacketPossessInput implements IMessage {
                     DRAGON_VELOCITIES.put(player.getUniqueID(), new Vec3d(velocityX, velocityY, velocityZ));
 
                     double safeY = dragon.posY + velocityY;
-                    int terrainY = dragon.world.getTopSolidOrLiquidBlock(
-                            new BlockPos(dragon.posX + velocityX, safeY, dragon.posZ + velocityZ)).getY();
-                    if (safeY < terrainY + 8.0D) {
-                        safeY = terrainY + 8.0D;
-                        velocityY = Math.max(0.0D, safeY - dragon.posY);
+                    if (safeY < 2.0D) {
+                        safeY = 2.0D;
+                        velocityY = safeY - dragon.posY;
                     }
                     dragon.motionX = velocityX;
                     dragon.motionY = velocityY;

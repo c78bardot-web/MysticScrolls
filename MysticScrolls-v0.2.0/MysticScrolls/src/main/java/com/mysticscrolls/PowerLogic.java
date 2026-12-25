@@ -596,11 +596,16 @@ public final class PowerLogic {
 
         Entity mobEntity = world.getEntityByID(mobId);
         if (mobEntity instanceof EntityLivingBase) {
-            mobEntity.noClip = false;
+            boolean dragonHost = mobEntity instanceof EntityDragon;
+            mobEntity.noClip = dragonHost;
             if (mobEntity instanceof EntityLiving) {
-                ((EntityLiving) mobEntity).setNoAI(false);
+                EntityLiving livingHost = (EntityLiving) mobEntity;
+                livingHost.setNoAI(false);
+                if (dragonHost) {
+                    ((EntityDragon) mobEntity).getPhaseManager().setPhase(PhaseList.CIRCLING);
+                }
             }
-            if (mobEntity.isEntityAlive() && killHost) {
+            if (mobEntity.isEntityAlive() && killHost && !dragonHost) {
                 EntityLivingBase living = (EntityLivingBase) mobEntity;
                 living.attackEntityFrom(DamageSource.causePlayerDamage(player), Float.MAX_VALUE);
                 if (living.isEntityAlive()) {

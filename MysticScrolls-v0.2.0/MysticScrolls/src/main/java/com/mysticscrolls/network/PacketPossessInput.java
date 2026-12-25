@@ -32,6 +32,7 @@ import net.minecraft.entity.passive.EntityOcelot;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
@@ -179,6 +180,23 @@ public class PacketPossessInput implements IMessage {
                     dragon.noClip = true;
                     dragon.fallDistance = 0.0F;
 
+                    int terrainBelowDragon = dragon.world.getTopSolidOrLiquidBlock(
+                            new BlockPos(dragon.posX, 0.0D, dragon.posZ)).getY();
+                    double safeDragonY = terrainBelowDragon + 10.0D;
+                    if (dragon.posY < safeDragonY) {
+                        dragon.setPosition(dragon.posX, safeDragonY, dragon.posZ);
+                        dragon.motionX = 0.0D;
+                        dragon.motionY = 0.0D;
+                        dragon.motionZ = 0.0D;
+                        for (double[] movementOffset : dragon.ringBuffer) {
+                            movementOffset[0] = dragon.rotationYaw;
+                            movementOffset[1] = safeDragonY;
+                            movementOffset[2] = 0.0D;
+                        }
+                        dragon.ringBufferIndex = -1;
+                        DRAGON_VELOCITIES.put(player.getUniqueID(), Vec3d.ZERO);
+                    }
+
                     // RenderDragon et dragonPartHead sont orientes a 180 degres par rapport aux autres mobs :
                     // la tete pointe vers (+sin(rotationYaw), -cos(rotationYaw)), donc on ajoute 180 degres au corps.
                     float dragonYaw = MathHelper.wrapDegrees(yaw + 180.0F);
@@ -201,10 +219,12 @@ public class PacketPossessInput implements IMessage {
                     double velocityZ = velocity.z + (targetZ - velocity.z) * lerp;
                     DRAGON_VELOCITIES.put(player.getUniqueID(), new Vec3d(velocityX, velocityY, velocityZ));
 
-                        Vec3d targetLocation = new Vec3d(
-                            dragon.posX + velocityX * 12.0D,
-                            dragon.posY + velocityY * 12.0D,
-                            dragon.posZ + velocityZ * 12.0D);
+                            double targetX = dragon.posX + velocityX * 12.0D;
+                            double targetY = dragon.posY + velocityY * 12.0D;
+                            double targetZ = dragon.posZ + velocityZ * 12.0D;
+                            int terrainY = dragon.world.getTopSolidOrLiquidBlock(new BlockPos(targetX, targetY, targetZ)).getY();
+                            targetY = Math.max(targetY, terrainY + 10.0D);
+                            Vec3d targetLocation = new Vec3d(targetX, targetY, targetZ);
                         PhaseHover hover = (PhaseHover) dragon.getPhaseManager().getCurrentPhase();
                         ObfuscationReflectionHelper.setPrivateValue(
                             PhaseHover.class, hover, targetLocation, new String[] {"targetLocation"});

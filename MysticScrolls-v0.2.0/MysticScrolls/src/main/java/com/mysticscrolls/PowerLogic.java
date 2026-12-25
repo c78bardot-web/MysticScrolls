@@ -597,12 +597,24 @@ public final class PowerLogic {
         Entity mobEntity = world.getEntityByID(mobId);
         if (mobEntity instanceof EntityLivingBase) {
             boolean dragonHost = mobEntity instanceof EntityDragon;
-            mobEntity.noClip = dragonHost;
-            if (mobEntity instanceof EntityLiving) {
-                EntityLiving livingHost = (EntityLiving) mobEntity;
-                livingHost.setNoAI(false);
-                if (dragonHost) {
-                    ((EntityDragon) mobEntity).getPhaseManager().setPhase(PhaseList.HOVER);
+            if (dragonHost) {
+                EntityDragon dragon = (EntityDragon) mobEntity;
+                dragon.noClip = true;
+                dragon.setNoAI(false);
+                dragon.motionX = 0.0D;
+                dragon.motionY = 0.0D;
+                dragon.motionZ = 0.0D;
+                dragon.ringBufferIndex = -1;
+                dragon.getPhaseManager().setPhase(PhaseList.HOLDING_PATTERN);
+                for (double[] movementOffset : dragon.ringBuffer) {
+                    movementOffset[0] = dragon.rotationYaw;
+                    movementOffset[1] = dragon.posY;
+                    movementOffset[2] = 0.0D;
+                }
+            } else {
+                mobEntity.noClip = false;
+                if (mobEntity instanceof EntityLiving) {
+                    ((EntityLiving) mobEntity).setNoAI(false);
                 }
             }
             if (mobEntity.isEntityAlive() && killHost && !dragonHost) {

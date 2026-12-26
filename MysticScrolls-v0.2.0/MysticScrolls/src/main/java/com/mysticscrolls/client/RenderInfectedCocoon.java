@@ -17,7 +17,9 @@ import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.boss.EntityWither;
 import net.minecraft.entity.projectile.EntityWitherSkull;
+import net.minecraft.client.renderer.entity.RenderWither;
 import net.minecraft.client.renderer.entity.RenderWitherSkull;
 import net.minecraft.util.ResourceLocation;
 
@@ -120,6 +122,23 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         return TEXTURE;
     }
 
+    public static class PossessedWither extends RenderWither {
+        public PossessedWither(RenderManager manager) {
+            super(manager);
+        }
+
+        @Override
+        protected ResourceLocation getEntityTexture(EntityWither wither) {
+            if (wither.getInvulTime() > 0) {
+                return TEXTURE_WITHER_INVULNERABLE;
+            }
+            if (wither.isArmored()) {
+                return TEXTURE_WITHER_ARMOR;
+            }
+            return TEXTURE_WITHER;
+        }
+    }
+
     public static class PossessedWitherSkull extends RenderWitherSkull {
         public PossessedWitherSkull(RenderManager manager) {
             super(manager);
@@ -210,82 +229,6 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         }
     }
 
-    /** Yeux rouges infectes adaptes aux proportions du mob possede. */
-    public static void renderPossessedMobEyes(EntityLivingBase mob, double x, double y, double z, float partialTicks) {
-        if (mob instanceof net.minecraft.entity.boss.EntityWither
-                || mob instanceof net.minecraft.entity.boss.EntityDragon
-                || mob instanceof net.minecraft.entity.monster.EntitySlime
-                || mob instanceof net.minecraft.entity.monster.EntityMagmaCube
-                || mob instanceof net.minecraft.entity.monster.EntityGhast
-                || mob instanceof net.minecraft.entity.monster.EntityShulker) {
-            return;
-        }
-
-        float yaw = mob.prevRotationYawHead + (mob.rotationYawHead - mob.prevRotationYawHead) * partialTicks;
-        float pulse = 0.85F + 0.15F * (float) Math.sin((mob.ticksExisted + partialTicks) * 0.25F);
-
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(x, y + mob.getEyeHeight(), z);
-        GlStateManager.rotate(-yaw, 0.0F, 1.0F, 0.0F);
-
-        double forward;
-        double spread;
-        double eyeSize;
-        double eyeHeight;
-
-        if (mob instanceof net.minecraft.entity.monster.EntitySpider) {
-            forward = 0.48D;
-            spread = 0.16D;
-            eyeSize = 0.032D;
-            eyeHeight = 0.01D;
-        } else if (mob instanceof net.minecraft.entity.passive.AbstractHorse) {
-            forward = 0.58D;
-            spread = 0.22D;
-            eyeSize = 0.055D;
-            eyeHeight = -0.02D;
-        } else if (mob instanceof net.minecraft.entity.monster.EntityEnderman) {
-            forward = 0.28D;
-            spread = 0.10D;
-            eyeSize = 0.042D;
-            eyeHeight = 0.01D;
-        } else if (mob instanceof net.minecraft.entity.monster.EntityCreeper) {
-            forward = 0.26D;
-            spread = 0.12D;
-            eyeSize = 0.045D;
-            eyeHeight = -0.01D;
-        } else {
-            forward = Math.max(0.28D, mob.width * 0.43D);
-            spread = Math.max(0.09D, mob.width * 0.16D);
-            eyeSize = Math.max(0.038D, mob.width * 0.055D);
-            eyeHeight = 0.0D;
-        }
-        float lastBX = OpenGlHelper.lastBrightnessX;
-        float lastBY = OpenGlHelper.lastBrightnessY;
-
-        GlStateManager.disableTexture2D();
-        GlStateManager.disableLighting();
-        GlStateManager.enableBlend();
-        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        GlStateManager.disableCull();
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
-
-        if (mob instanceof net.minecraft.entity.monster.EntitySpider) {
-            drawSpiderEyes(spread, eyeSize, forward, eyeHeight, pulse);
-        } else {
-            drawStyledEye(-spread - eyeSize, eyeHeight - eyeSize * 0.55D, forward, -spread + eyeSize, eyeHeight + eyeSize * 0.55D, 1.0F, 0.08F, 0.10F, 1.0F);
-            drawStyledEye(spread - eyeSize, eyeHeight - eyeSize * 0.55D, forward, spread + eyeSize, eyeHeight + eyeSize * 0.55D, 1.0F, 0.08F, 0.10F, 1.0F);
-            drawStyledEye(-spread - eyeSize * 0.45D, eyeHeight - eyeSize * 0.25D, forward + 0.002D, -spread + eyeSize * 0.45D, eyeHeight + eyeSize * 0.25D, 1.0F, 0.72F, 0.72F, 0.95F * pulse);
-            drawStyledEye(spread - eyeSize * 0.45D, eyeHeight - eyeSize * 0.25D, forward + 0.002D, spread + eyeSize * 0.45D, eyeHeight + eyeSize * 0.25D, 1.0F, 0.72F, 0.72F, 0.95F * pulse);
-        }
-
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBX, lastBY);
-        GlStateManager.enableCull();
-        GlStateManager.disableBlend();
-        GlStateManager.enableLighting();
-        GlStateManager.enableTexture2D();
-        GlStateManager.popMatrix();
-    }
-
     /** Rend une texture dediee au Wither possede selon son etat vanilla. */
     public static void renderPossessedWither(net.minecraft.client.renderer.entity.RenderLivingBase<?> renderer,
                                              net.minecraft.entity.boss.EntityWither wither,
@@ -328,42 +271,6 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         GlStateManager.popMatrix();
     }
 
-    /** Superpose des veines rouge cramoisi pulsantes sur le modele exact de n'importe quel mob/boss possede. */
-    public static void renderPossessedMobVeins(net.minecraft.client.renderer.entity.RenderLivingBase<?> renderer,
-                                               EntityLivingBase mob, float limbSwing, float limbSwingAmount,
-                                               float ageInTicks, float netHeadYaw, float headPitch, float scale) {
-        if (mob instanceof net.minecraft.entity.boss.EntityWither
-                || mob instanceof net.minecraft.entity.boss.EntityDragon
-                || renderer == null || renderer.getMainModel() == null) return;
-        float veinAlpha = 0.62F + 0.28F * (float) Math.sin(ageInTicks * 0.16F);
-        float lastBX = OpenGlHelper.lastBrightnessX;
-        float lastBY = OpenGlHelper.lastBrightnessY;
-
-        GlStateManager.pushMatrix();
-        GlStateManager.enableBlend();
-        GlStateManager.disableLighting();
-        GlStateManager.depthMask(false);
-        boolean isWither = mob instanceof net.minecraft.entity.boss.EntityWither;
-        GlStateManager.depthFunc(isWither ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
-        if (isWither) {
-            GlStateManager.scale(1.015F, 1.015F, 1.015F);
-        }
-        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
-
-        renderer.bindTexture(TEXTURE_VEINS);
-        GlStateManager.color(1.0F, 0.15F, 0.22F, veinAlpha);
-        renderer.getMainModel().render(mob, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
-
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBX, lastBY);
-        GlStateManager.depthFunc(GL11.GL_LEQUAL);
-        GlStateManager.depthMask(true);
-        GlStateManager.enableLighting();
-        GlStateManager.disableBlend();
-        GlStateManager.popMatrix();
-    }
-
 
     private static void drawSlantedEye(double xOut, double yOut, double xIn, double yIn, double z,
                                        boolean isLeft, float r, float g, float b, float a) {
@@ -385,22 +292,4 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         tess.draw();
     }
 
-    private static void drawSpiderEyes(double spread, double eyeSize, double forward, double eyeHeight, float pulse) {
-        drawStyledEye(-spread - eyeSize, eyeHeight - eyeSize, forward, -spread + eyeSize, eyeHeight + eyeSize, 1.0F, 0.08F, 0.10F, 1.0F);
-        drawStyledEye(spread - eyeSize, eyeHeight - eyeSize, forward, spread + eyeSize, eyeHeight + eyeSize, 1.0F, 0.08F, 0.10F, 1.0F);
-        drawStyledEye(-spread * 0.55D - eyeSize * 0.55D, eyeHeight + eyeSize * 1.8D, forward - 0.001D, -spread * 0.55D + eyeSize * 0.55D, eyeHeight + eyeSize * 2.9D, 1.0F, 0.72F, 0.72F, 0.95F * pulse);
-        drawStyledEye(spread * 0.55D - eyeSize * 0.55D, eyeHeight + eyeSize * 1.8D, forward - 0.001D, spread * 0.55D + eyeSize * 0.55D, eyeHeight + eyeSize * 2.9D, 1.0F, 0.72F, 0.72F, 0.95F * pulse);
-    }
-
-    private static void drawStyledEye(double x1, double y1, double z, double x2, double y2,
-                                      float r, float g, float b, float a) {
-        Tessellator tess = Tessellator.getInstance();
-        BufferBuilder buf = tess.getBuffer();
-        buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-        buf.pos(x1, y1, z).color(r, g, b, a).endVertex();
-        buf.pos(x2, y1, z).color(r, g, b, a).endVertex();
-        buf.pos(x2, y2, z).color(r, g, b, a).endVertex();
-        buf.pos(x1, y2, z).color(r, g, b, a).endVertex();
-        tess.draw();
-    }
 }

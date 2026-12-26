@@ -330,22 +330,6 @@ public class ClientEvents {
             float headPitch = mob.prevRotationPitch + (mob.rotationPitch - mob.prevRotationPitch) * pt;
 
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-            GlStateManager.pushMatrix();
-            GlStateManager.translate(event.getX(), event.getY(), event.getZ());
-            GlStateManager.rotate(180.0F - yawOffset, 0.0F, 1.0F, 0.0F);
-            GlStateManager.enableRescaleNormal();
-            GlStateManager.scale(-1.0F, -1.0F, 1.0F);
-            GlStateManager.translate(0.0F, -1.501F, 0.0F);
-            if (mob instanceof EntityWither) {
-                RenderInfectedCocoon.renderPossessedWither(event.getRenderer(), (EntityWither) mob,
-                        limbSwing, limbAmt, age, netHeadYaw, headPitch, 0.0625F);
-            } else {
-                RenderInfectedCocoon.renderPossessedMobVeins(event.getRenderer(), mob,
-                        limbSwing, limbAmt, age, netHeadYaw, headPitch, 0.0625F);
-            }
-            GlStateManager.disableRescaleNormal();
-            GlStateManager.popMatrix();
-            RenderInfectedCocoon.renderPossessedMobEyes(mob, event.getX(), event.getY(), event.getZ(), pt);
         }
     }
 

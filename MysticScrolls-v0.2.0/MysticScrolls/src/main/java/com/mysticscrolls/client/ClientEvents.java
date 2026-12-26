@@ -308,12 +308,8 @@ public class ClientEvents {
         }
     }
 
-    /** Les mobs et boss possedes deviennent aussi noirs avec des yeux rouges lumineux. */
     @SubscribeEvent
     public static void onRenderLivingPre(RenderLivingEvent.Pre<?> event) {
-        if (ClientState.possessedMobId > 0 && event.getEntity().getEntityId() == ClientState.possessedMobId) {
-            GlStateManager.color(0.18F, 0.12F, 0.22F, 1.0F);
-        }
     }
 
     @SubscribeEvent

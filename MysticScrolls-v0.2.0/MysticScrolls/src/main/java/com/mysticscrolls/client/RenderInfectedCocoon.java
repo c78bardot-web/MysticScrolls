@@ -14,11 +14,15 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderPlayer;
+import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.boss.EntityWither;
 import net.minecraft.entity.projectile.EntityWitherSkull;
+import net.minecraft.client.model.ModelBase;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.client.renderer.entity.RenderWither;
 import net.minecraft.client.renderer.entity.RenderWitherSkull;
 import net.minecraft.util.ResourceLocation;
@@ -122,6 +126,35 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         return TEXTURE;
     }
 
+    public static <T extends EntityLiving> PossessedTextureRenderer<T> possessed(
+            RenderManager manager, ModelBase model, float shadowSize,
+            String possessedTexture, String normalTexture) {
+        ResourceLocation custom = new ResourceLocation(MysticScrolls.MODID,
+                "textures/entity/possessed_mobs/entity/" + possessedTexture);
+        ResourceLocation normal = new ResourceLocation("minecraft",
+                "textures/entity/" + normalTexture);
+        return new PossessedTextureRenderer<T>(manager, model, shadowSize, custom, normal);
+    }
+
+    public static class PossessedTextureRenderer<T extends EntityLiving> extends RenderLiving<T> {
+        private final ResourceLocation possessedTexture;
+        private final ResourceLocation normalTexture;
+
+        public PossessedTextureRenderer(RenderManager manager, ModelBase model, float shadowSize,
+                                        ResourceLocation possessedTexture, ResourceLocation normalTexture) {
+            super(manager, model, shadowSize);
+            this.possessedTexture = possessedTexture;
+            this.normalTexture = normalTexture;
+        }
+
+        @Override
+        protected ResourceLocation getEntityTexture(T entity) {
+            return ClientState.possessedMobId == entity.getEntityId()
+                    ? possessedTexture
+                    : normalTexture;
+        }
+    }
+
     public static class PossessedWither extends RenderWither {
         public PossessedWither(RenderManager manager) {
             super(manager);
@@ -129,13 +162,22 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
 
         @Override
         protected ResourceLocation getEntityTexture(EntityWither wither) {
+            if (ClientState.possessedMobId == wither.getEntityId()) {
+                if (wither.getInvulTime() > 0) {
+                    return TEXTURE_WITHER_INVULNERABLE;
+                }
+                if (wither.isArmored()) {
+                    return TEXTURE_WITHER_ARMOR;
+                }
+                return TEXTURE_WITHER;
+            }
             if (wither.getInvulTime() > 0) {
-                return TEXTURE_WITHER_INVULNERABLE;
+                return new ResourceLocation("minecraft", "textures/entity/wither/wither_invulnerable.png");
             }
             if (wither.isArmored()) {
-                return TEXTURE_WITHER_ARMOR;
+                return new ResourceLocation("minecraft", "textures/entity/wither/wither_armor.png");
             }
-            return TEXTURE_WITHER;
+            return new ResourceLocation("minecraft", "textures/entity/wither/wither.png");
         }
     }
 
@@ -146,9 +188,16 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
 
         @Override
         protected ResourceLocation getEntityTexture(EntityWitherSkull entity) {
+            Entity shootingEntity = entity.shootingEntity;
+            if (shootingEntity instanceof EntityWither
+                    && ClientState.possessedMobId == shootingEntity.getEntityId()) {
+                return entity.isInvulnerable()
+                        ? TEXTURE_WITHER_SKULL_DANGEROUS
+                        : TEXTURE_WITHER_SKULL;
+            }
             return entity.isInvulnerable()
-                    ? TEXTURE_WITHER_SKULL_DANGEROUS
-                    : TEXTURE_WITHER_SKULL;
+                    ? new ResourceLocation("minecraft", "textures/entity/wither/wither_invulnerable.png")
+                    : new ResourceLocation("minecraft", "textures/entity/wither/wither.png");
         }
     }
 

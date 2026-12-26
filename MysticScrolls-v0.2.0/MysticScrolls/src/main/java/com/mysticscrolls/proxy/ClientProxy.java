@@ -18,6 +18,7 @@ import com.mysticscrolls.network.PacketSync;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.RenderPlayer;
+import net.minecraft.entity.projectile.EntityWitherSkull;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 
 public class ClientProxy extends CommonProxy {
@@ -28,6 +29,7 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityVoidOrb.class, RenderVoidEntities.Orb::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityVoidSingularity.class, RenderVoidEntities.Singularity::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityInfectedCocoon.class, RenderInfectedCocoon::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityWitherSkull.class, RenderInfectedCocoon.PossessedWitherSkull::new);
         ClientEvents.registerKeys();
     }
 

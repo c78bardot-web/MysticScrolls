@@ -44,6 +44,12 @@ public class ServerEvents {
         EntityPlayerMP player = (EntityPlayerMP) event.getEntityPlayer();
         if (PlayerPowers.getActive(player) == Power.INFECTION
                 && !PlayerPowers.isPossessing(player)
+                && event.getTarget() instanceof EntityDragon) {
+            player.sendStatusMessage(new net.minecraft.util.text.TextComponentString(
+                    "La possession de l'Ender Dragon est indisponible"), true);
+            event.setCanceled(true);
+        } else if (PlayerPowers.getActive(player) == Power.INFECTION
+                && !PlayerPowers.isPossessing(player)
                 && event.getTarget() instanceof EntityLiving) {
             PowerLogic.startPossession(player, (EntityLiving) event.getTarget());
             event.setCanceled(true);

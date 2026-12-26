@@ -495,7 +495,9 @@ public final class PowerLogic {
 
     private static void tryPossessLookedMob(EntityPlayerMP player) {
         EntityLivingBase target = findLookedLiving(player, 14.0D);
-        if (target instanceof EntityLiving) {
+        if (target instanceof EntityDragon) {
+            msg(player, "La possession de l'Ender Dragon est indisponible");
+        } else if (target instanceof EntityLiving) {
             startPossession(player, (EntityLiving) target);
         } else {
             msg(player, "Vise une créature ou un boss à moins de 14 blocs");
@@ -505,6 +507,10 @@ public final class PowerLogic {
         public static void startPossession(EntityPlayerMP player, EntityLiving target) {
         if (PlayerPowers.isPossessing(player)) return;
         if (target == null || !target.isEntityAlive()) {
+            return;
+        }
+        if (target instanceof EntityDragon) {
+            msg(player, "La possession de l'Ender Dragon est indisponible");
             return;
         }
         PacketPossessInput.clearDragonVelocity(player.getUniqueID());

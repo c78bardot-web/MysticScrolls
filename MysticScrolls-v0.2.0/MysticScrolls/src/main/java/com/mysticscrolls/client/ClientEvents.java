@@ -336,7 +336,13 @@ public class ClientEvents {
             GlStateManager.enableRescaleNormal();
             GlStateManager.scale(-1.0F, -1.0F, 1.0F);
             GlStateManager.translate(0.0F, -1.501F, 0.0F);
-            RenderInfectedCocoon.renderPossessedMobVeins(event.getRenderer(), mob, limbSwing, limbAmt, age, netHeadYaw, headPitch, 0.0625F);
+            if (mob instanceof EntityWither) {
+                RenderInfectedCocoon.renderPossessedWither(event.getRenderer(), (EntityWither) mob,
+                        limbSwing, limbAmt, age, netHeadYaw, headPitch, 0.0625F);
+            } else {
+                RenderInfectedCocoon.renderPossessedMobVeins(event.getRenderer(), mob,
+                        limbSwing, limbAmt, age, netHeadYaw, headPitch, 0.0625F);
+            }
             GlStateManager.disableRescaleNormal();
             GlStateManager.popMatrix();
             RenderInfectedCocoon.renderPossessedMobEyes(mob, event.getX(), event.getY(), event.getZ(), pt);

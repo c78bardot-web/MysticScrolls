@@ -138,7 +138,7 @@ public class ServerEvents {
             livingMob.getNavigator().clearPath();
             if (livingMob instanceof EntitySpider) {
                 livingMob.fallDistance = 0.0F;
-                if (livingMob.isCollidedHorizontally) {
+                if (livingMob.collidedHorizontally) {
                     livingMob.motionY = 0.42D;
                 }
             }

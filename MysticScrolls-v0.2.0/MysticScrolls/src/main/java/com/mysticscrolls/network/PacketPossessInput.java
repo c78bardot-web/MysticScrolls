@@ -190,7 +190,7 @@ public class PacketPossessInput implements IMessage {
                     dragon.noClip = true;
                     dragon.fallDistance = 0.0F;
 
-                    float dragonYaw = MathHelper.wrapDegrees(yaw);
+                    float dragonYaw = MathHelper.wrapDegrees(yaw + 180.0F);
                     dragon.prevRotationYaw = dragon.rotationYaw;
                     dragon.rotationYaw = dragonYaw;
                     dragon.prevRotationPitch = dragon.rotationPitch;

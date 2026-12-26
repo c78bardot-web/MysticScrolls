@@ -75,41 +75,6 @@ public class ServerEvents {
     }
 
     @SubscribeEvent
-    public static void onWorldTick(TickEvent.WorldTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.side != Side.SERVER
-                || !(event.world instanceof WorldServer)) {
-            return;
-        }
-
-        WorldServer world = (WorldServer) event.world;
-        for (EntityPlayerMP player : world.getMinecraftServer().getPlayerList().getPlayers()) {
-            if (!PlayerPowers.isPossessing(player)) continue;
-
-            Entity mob = world.getEntityByID(PlayerPowers.getPossessedMobId(player));
-            if (!(mob instanceof EntityDragon)) continue;
-
-            EntityDragon dragon = (EntityDragon) mob;
-            net.minecraft.util.math.Vec3d motion =
-                    com.mysticscrolls.network.PacketPossessInput.getDragonControlMotion(dragon.getEntityId());
-            if (motion == null) continue;
-
-            double nextX = dragon.posX + motion.x;
-            double nextY = Math.max(2.0D, dragon.posY + motion.y);
-            double nextZ = dragon.posZ + motion.z;
-            dragon.prevPosX = dragon.posX;
-            dragon.prevPosY = dragon.posY;
-            dragon.prevPosZ = dragon.posZ;
-            dragon.setNoAI(true);
-            dragon.noClip = true;
-            dragon.motionX = motion.x;
-            dragon.motionY = motion.y;
-            dragon.motionZ = motion.z;
-            dragon.setPosition(nextX, nextY, nextZ);
-            dragon.velocityChanged = true;
-        }
-    }
-
-    @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.side != Side.SERVER) {
             return;

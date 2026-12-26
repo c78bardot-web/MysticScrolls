@@ -259,6 +259,13 @@ public class PacketPossessInput implements IMessage {
                 } else {
                     mob.motionX = mx;
                     mob.motionZ = mz;
+                    if (mob instanceof EntitySpider
+                            || mob instanceof EntitySlime
+                            || mob instanceof EntityMagmaCube) {
+                        mob.getEntityData().setLong("mystic_no_fall_until",
+                                mob.world.getTotalWorldTime() + 40L);
+                        mob.fallDistance = 0.0F;
+                    }
                     if (msg.jump && mob.onGround) {
                         double jumpVel = 0.42D;
                         if (mob instanceof AbstractHorse) {

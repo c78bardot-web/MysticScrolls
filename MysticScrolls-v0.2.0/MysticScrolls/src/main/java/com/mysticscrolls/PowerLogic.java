@@ -105,9 +105,9 @@ public final class PowerLogic {
         player.fallDistance = 0.0F;
         player.noClip = true;
         if (!player.isCreative() && !player.isSpectator()
-                && (!player.capabilities.allowFlying || !player.capabilities.isFlying)) {
-            player.capabilities.allowFlying = true;
-            player.capabilities.isFlying = true;
+                && (player.capabilities.allowFlying || player.capabilities.isFlying)) {
+            player.capabilities.allowFlying = false;
+            player.capabilities.isFlying = false;
             player.sendPlayerAbilities();
         }
         if (needsSync) {
@@ -687,7 +687,7 @@ public final class PowerLogic {
         // 3. Creeper : Explosion native
         if (mob instanceof EntityCreeper) {
             float power = ((EntityCreeper) mob).getPowered() ? 6.0F : 3.0F;
-            world.createExplosion(mob, mob.posX, mob.posY, mob.posZ, power, true);
+            world.createExplosion(mob, mob.posX, mob.posY, mob.posZ, power, false);
             endPossession(player, true);
             return;
         }
@@ -820,7 +820,7 @@ public final class PowerLogic {
             Vec3d head = mob.getPositionEyes(1.0F).add(look.scale(1.5D));
             EntityWitherSkull blueSkull = new EntityWitherSkull(world, mob, look.x * 2.0D, look.y * 2.0D, look.z * 2.0D);
             blueSkull.setPosition(head.x, head.y, head.z);
-            blueSkull.setInvulnerable(true);
+            blueSkull.setInvulnerable(false);
             world.spawnEntity(blueSkull);
             PlayerPowers.setTimer(player, "cd_mob_2", 60);
         } else if (mob instanceof EntityEnderman || mob instanceof EntityShulker) {
@@ -848,6 +848,8 @@ public final class PowerLogic {
             PlayerPowers.setTimer(player, "cd_mob_2", 120);
         } else if (mob instanceof EntitySpider || mob instanceof EntitySlime || mob instanceof EntityMagmaCube) {
             // Bond d'araignee / grand saut de Slime
+            mob.getEntityData().setLong("mystic_no_fall_until", world.getTotalWorldTime() + 40L);
+            mob.fallDistance = 0.0F;
             mob.motionX = look.x * 1.15D;
             mob.motionY = 0.65D;
             mob.motionZ = look.z * 1.15D;

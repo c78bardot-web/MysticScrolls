@@ -5,6 +5,9 @@ import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.monster.EntityMagmaCube;
+import net.minecraft.entity.monster.EntitySlime;
+import net.minecraft.entity.monster.EntitySpider;
 import net.minecraft.init.MobEffects;
 import net.minecraft.item.ItemHoe;
 import net.minecraft.item.ItemStack;
@@ -61,6 +64,12 @@ public class ServerEvents {
     public static void onLivingUpdate(LivingEvent.LivingUpdateEvent event) {
         EntityLivingBase entity = event.getEntityLiving();
         if (entity.world.isRemote) return;
+
+        long noFallUntil = entity.getEntityData().getLong("mystic_no_fall_until");
+        if (noFallUntil > entity.world.getTotalWorldTime()) {
+            entity.fallDistance = 0.0F;
+        }
+
         long until = entity.getEntityData().getLong("mystic_stasis_until");
         if (until > 0L) {
             long now = entity.world.getTotalWorldTime();
@@ -127,6 +136,12 @@ public class ServerEvents {
             }
             livingMob.setAttackTarget(null);
             livingMob.getNavigator().clearPath();
+            if (livingMob instanceof EntitySpider) {
+                livingMob.fallDistance = 0.0F;
+                if (livingMob.isCollidedHorizontally) {
+                    livingMob.motionY = 0.42D;
+                }
+            }
 
             // Le joueur suit invisiblement le mob pour charger les chunks partout dans le monde
             PowerLogic.syncPlayerToMob(player, livingMob, false);
@@ -173,7 +188,43 @@ public class ServerEvents {
     }
 
     @SubscribeEvent
+    public static void onBlockBreak(net.minecraftforge.event.world.BlockEvent.BreakEvent event) {
+        if (event.getPlayer() instanceof EntityPlayerMP
+                && PlayerPowers.isPossessing((EntityPlayerMP) event.getPlayer())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onBlockInteract(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getEntityPlayer() instanceof EntityPlayerMP
+                && PlayerPowers.isPossessing((EntityPlayerMP) event.getEntityPlayer())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onBlockRightClick(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getEntityPlayer() instanceof EntityPlayerMP
+                && PlayerPowers.isPossessing((EntityPlayerMP) event.getEntityPlayer())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
     public static void onHurt(LivingHurtEvent event) {
+        EntityLivingBase hurtEntity = event.getEntityLiving();
+        if (event.getSource() == DamageSource.FALL
+                && (hurtEntity instanceof EntitySpider
+                    || hurtEntity instanceof EntitySlime
+                    || hurtEntity instanceof EntityMagmaCube)
+                && hurtEntity.getEntityData().getLong("mystic_no_fall_until")
+                    > hurtEntity.world.getTotalWorldTime()) {
+            event.setCanceled(true);
+            hurtEntity.fallDistance = 0.0F;
+            return;
+        }
+
         Entity source = event.getSource().getTrueSource();
         if (source instanceof EntityPlayer) {
             EntityPlayer attacker = (EntityPlayer) source;

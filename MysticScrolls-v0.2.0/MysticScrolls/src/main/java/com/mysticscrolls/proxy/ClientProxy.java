@@ -153,7 +153,7 @@ public class ClientProxy extends CommonProxy {
                 manager -> RenderInfectedCocoon.possessed(manager, new ModelIronGolem(), 0.7F,
                         "iron_golem.png", "iron_golem.png"));
         RenderingRegistry.registerEntityRenderingHandler(EntityPolarBear.class,
-                manager -> RenderInfectedCocoon.possessed(manager, new ModelPolarBear(0.0F), 0.7F,
+                manager -> RenderInfectedCocoon.possessed(manager, new ModelPolarBear(), 0.7F,
                         "bear/polarbear.png", "bear/polarbear.png"));
         RenderingRegistry.registerEntityRenderingHandler(EntitySnowman.class,
                 manager -> RenderInfectedCocoon.possessed(manager, new ModelSnowMan(), 0.5F,

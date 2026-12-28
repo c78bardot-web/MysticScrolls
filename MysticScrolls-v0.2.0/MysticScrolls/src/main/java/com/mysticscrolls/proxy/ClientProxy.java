@@ -45,9 +45,18 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityZombie.class,
                 manager -> RenderInfectedCocoon.possessed(manager, new ModelZombie(), 0.5F,
                         "zombie/zombie.png", "zombie/zombie.png"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityHusk.class,
+                manager -> RenderInfectedCocoon.possessed(manager, new ModelZombie(), 0.5F,
+                        "zombie/husk.png", "zombie/husk.png"));
         RenderingRegistry.registerEntityRenderingHandler(EntitySkeleton.class,
-                manager -> RenderInfectedCocoon.possessed(manager, new ModelSkeleton(), 0.5F,
+                manager -> RenderInfectedCocoon.possessedWithHeldItem(manager, new ModelSkeleton(), 0.5F,
                         "skeleton/skeleton.png", "skeleton/skeleton.png"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityStray.class,
+                manager -> RenderInfectedCocoon.possessedWithHeldItem(manager, new ModelSkeleton(), 0.5F,
+                        "skeleton/stray.png", "skeleton/stray.png"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityWitherSkeleton.class,
+                manager -> RenderInfectedCocoon.possessedWithHeldItem(manager, new ModelSkeleton(), 0.5F,
+                        "skeleton/wither_skeleton.png", "skeleton/wither_skeleton.png"));
         RenderingRegistry.registerEntityRenderingHandler(EntityCreeper.class,
                 manager -> RenderInfectedCocoon.possessed(manager, new ModelCreeper(), 0.5F,
                         "creeper/creeper.png", "creeper/creeper.png"));
@@ -66,9 +75,23 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityWitch.class,
                 manager -> RenderInfectedCocoon.possessed(manager, new ModelWitch(0.0F), 0.5F,
                         "witch.png", "witch.png"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityEvoker.class,
+                manager -> RenderInfectedCocoon.possessed(manager,
+                        new ModelIllager(0.0F, 0.0F, 64, 64), 0.5F,
+                        "illager/evoker.png", "illager/evoker.png"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityVindicator.class,
+                manager -> RenderInfectedCocoon.possessed(manager,
+                        new ModelIllager(0.0F, 0.0F, 64, 64), 0.5F,
+                        "illager/vindicator.png", "illager/vindicator.png"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityVex.class,
+                manager -> RenderInfectedCocoon.possessedWithHeldItem(manager, new ModelVex(), 0.3F,
+                        "illager/vex.png", "illager/vex.png"));
         RenderingRegistry.registerEntityRenderingHandler(EntityCow.class,
                 manager -> RenderInfectedCocoon.possessed(manager, new ModelCow(), 0.7F,
                         "cow/cow.png", "cow/cow.png"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityMooshroom.class,
+                manager -> RenderInfectedCocoon.possessed(manager, new ModelCow(), 0.7F,
+                        "cow/mooshroom.png", "cow/mooshroom.png"));
         RenderingRegistry.registerEntityRenderingHandler(EntityPig.class,
                 manager -> RenderInfectedCocoon.possessed(manager, new ModelPig(), 0.7F,
                         "pig/pig.png", "pig/pig.png"));
@@ -84,6 +107,15 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityHorse.class,
                 manager -> RenderInfectedCocoon.possessed(manager, new ModelHorse(), 0.75F,
                         "horse/horse_brown.png", "horse/horse_brown.png"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityDonkey.class,
+                manager -> RenderInfectedCocoon.possessed(manager, new ModelHorse(), 0.75F,
+                        "horse/donkey.png", "horse/donkey.png"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityMule.class,
+                manager -> RenderInfectedCocoon.possessed(manager, new ModelHorse(), 0.75F,
+                        "horse/mule.png", "horse/mule.png"));
+        RenderingRegistry.registerEntityRenderingHandler(EntitySkeletonHorse.class,
+                manager -> RenderInfectedCocoon.possessed(manager, new ModelHorse(), 0.75F,
+                        "horse/horse_skeleton.png", "horse/horse_skeleton.png"));
         RenderingRegistry.registerEntityRenderingHandler(EntityBlaze.class,
                 manager -> RenderInfectedCocoon.possessed(manager, new ModelBlaze(), 0.5F,
                         "blaze.png", "blaze.png"));
@@ -96,6 +128,9 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityMagmaCube.class,
                 manager -> RenderInfectedCocoon.possessed(manager, new ModelSlime(16), 0.25F,
                         "slime/magmacube.png", "slime/magmacube.png"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityParrot.class,
+                manager -> RenderInfectedCocoon.possessed(manager, new ModelParrot(), 0.3F,
+                        "parrot/parrot_green.png", "parrot/parrot_green.png"));
         RenderingRegistry.registerEntityRenderingHandler(EntityBat.class,
                 manager -> RenderInfectedCocoon.possessed(manager, new ModelBat(), 0.25F,
                         "bat.png", "bat.png"));
@@ -117,6 +152,9 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityIronGolem.class,
                 manager -> RenderInfectedCocoon.possessed(manager, new ModelIronGolem(), 0.7F,
                         "iron_golem.png", "iron_golem.png"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityPolarBear.class,
+                manager -> RenderInfectedCocoon.possessed(manager, new ModelPolarBear(0.0F), 0.7F,
+                        "bear/polarbear.png", "bear/polarbear.png"));
         RenderingRegistry.registerEntityRenderingHandler(EntitySnowman.class,
                 manager -> RenderInfectedCocoon.possessed(manager, new ModelSnowMan(), 0.5F,
                         "snowman.png", "snowman.png"));

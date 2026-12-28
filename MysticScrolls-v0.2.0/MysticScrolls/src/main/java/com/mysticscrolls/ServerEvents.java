@@ -6,6 +6,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.monster.EntityMagmaCube;
+import net.minecraft.entity.monster.EntityGuardian;
 import net.minecraft.entity.monster.EntitySlime;
 import net.minecraft.entity.monster.EntitySpider;
 import net.minecraft.init.MobEffects;
@@ -19,6 +20,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.event.entity.EntityStruckByLightningEvent;
+import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -128,14 +130,32 @@ public class ServerEvents {
             }
 
             EntityLiving livingMob = (EntityLiving) mob;
+            boolean guardianLaserActive = false;
+            if (livingMob instanceof EntityGuardian) {
+                long fireAt = livingMob.getEntityData().getLong("mystic_guardian_fire_at");
+                Entity target = world.getEntityByID(
+                        livingMob.getEntityData().getInteger("mystic_guardian_target"));
+                if (time < fireAt && target instanceof EntityLivingBase && target.isEntityAlive()) {
+                    livingMob.setNoAI(false);
+                    livingMob.setAttackTarget((EntityLivingBase) target);
+                    guardianLaserActive = true;
+                } else {
+                    livingMob.getEntityData().setLong("mystic_guardian_fire_at", 0L);
+                    livingMob.getEntityData().setInteger("mystic_guardian_target", 0);
+                    livingMob.setNoAI(true);
+                    livingMob.setAttackTarget(null);
+                }
+            }
             if (livingMob instanceof EntityDragon) {
                 livingMob.setNoAI(true);
                 livingMob.noClip = true;
-            } else if (!livingMob.isAIDisabled()) {
+            } else if (!(livingMob instanceof EntityGuardian) && !livingMob.isAIDisabled()) {
                 livingMob.setNoAI(true);
             }
-            livingMob.setAttackTarget(null);
-            livingMob.getNavigator().clearPath();
+            if (!guardianLaserActive) {
+                livingMob.setAttackTarget(null);
+                livingMob.getNavigator().clearPath();
+            }
             if (livingMob instanceof EntitySpider) {
                 livingMob.fallDistance = 0.0F;
                 if (livingMob.collidedHorizontally) {
@@ -308,6 +328,14 @@ public class ServerEvents {
                 PowerLogic.endPossession((EntityPlayerMP) event.player, true);
             }
             PowerLogic.sync((EntityPlayerMP) event.player, false);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onTravelToDimension(EntityTravelToDimensionEvent event) {
+        if (event.getEntity() instanceof EntityPlayer
+                && PlayerPowers.getActive((EntityPlayer) event.getEntity()) == Power.INFECTION) {
+            event.setCanceled(true);
         }
     }
 

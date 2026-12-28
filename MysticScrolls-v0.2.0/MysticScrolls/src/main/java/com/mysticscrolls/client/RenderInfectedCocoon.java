@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
+import net.minecraft.client.renderer.entity.layers.LayerHeldItem;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -134,6 +135,15 @@ public class RenderInfectedCocoon extends Render<EntityInfectedCocoon> {
         ResourceLocation normal = new ResourceLocation("minecraft",
                 "textures/entity/" + normalTexture);
         return new PossessedTextureRenderer<T>(manager, model, shadowSize, custom, normal);
+    }
+
+    public static <T extends EntityLiving> PossessedTextureRenderer<T> possessedWithHeldItem(
+            RenderManager manager, ModelBase model, float shadowSize,
+            String possessedTexture, String normalTexture) {
+        PossessedTextureRenderer<T> renderer = possessed(manager, model, shadowSize,
+                possessedTexture, normalTexture);
+        renderer.addLayer(new LayerHeldItem(renderer));
+        return renderer;
     }
 
     public static class PossessedTextureRenderer<T extends EntityLiving> extends RenderLiving<T> {

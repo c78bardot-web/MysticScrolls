@@ -735,23 +735,20 @@ public final class PowerLogic {
         }
         // 8. Gardien / Ancien Gardien : Rayon laser aquatique
         if (mob instanceof EntityGuardian) {
-            Vec3d eye = mob.getPositionEyes(1.0F);
-            Vec3d far = eye.add(look.scale(16.0D));
-            RayTraceResult hit = world.rayTraceBlocks(eye, far, false, true, false);
-            Vec3d end = hit != null ? hit.hitVec : far;
-            sendBeam(world, eye, end, PacketBeam.TYPE_GUARDIAN, 10);
-            for (EntityLivingBase t : world.getEntitiesWithinAABB(EntityLivingBase.class,
-                    mob.getEntityBoundingBox().expand(look.x * 16.0D, look.y * 16.0D, look.z * 16.0D).grow(1.0D))) {
-                if (t == mob || t == player) continue;
-                t.attackEntityFrom(DamageSource.causeIndirectMagicDamage(mob, mob), (mob instanceof EntityElderGuardian) ? 12.0F : 8.0F);
-            }
-            PlayerPowers.setTimer(player, "cd_mob_1", 25);
+            EntityLivingBase target = findLookedLiving(player, 16.0D);
+            if (target == null || target == mob || target == player) return;
+            mob.setNoAI(false);
+            mob.setAttackTarget(target);
+            mob.getEntityData().setInteger("mystic_guardian_target", target.getEntityId());
+            mob.getEntityData().setLong("mystic_guardian_fire_at", world.getTotalWorldTime() + 90L);
+            PlayerPowers.setTimer(player, "cd_mob_1", 100);
             return;
         }
         // 9. Shulker : Projectile a tete chercheuse
         if (mob instanceof EntityShulker) {
             EntityLivingBase target = findLookedLiving(player, 24.0D);
             if (target != null && target != mob) {
+                ((EntityShulker) mob).updateArmorModifier(100);
                 EntityShulkerBullet bullet = new EntityShulkerBullet(world, mob, target, EnumFacing.Axis.Y);
                 world.spawnEntity(bullet);
                 world.playSound(null, mob.posX, mob.posY, mob.posZ, SoundEvents.ENTITY_SHULKER_SHOOT, SoundCategory.HOSTILE, 1.0F, 1.0F);

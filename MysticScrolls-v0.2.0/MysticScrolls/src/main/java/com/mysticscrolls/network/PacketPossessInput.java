@@ -17,6 +17,7 @@ import net.minecraft.entity.boss.dragon.phase.PhaseList;
 import net.minecraft.entity.monster.EntityBlaze;
 import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.monster.EntityEnderman;
+import net.minecraft.entity.monster.EntityGuardian;
 import net.minecraft.entity.monster.EntityGhast;
 import net.minecraft.entity.monster.EntityIronGolem;
 import net.minecraft.entity.monster.EntityMagmaCube;
@@ -28,6 +29,8 @@ import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.passive.AbstractHorse;
 import net.minecraft.entity.passive.EntityBat;
 import net.minecraft.entity.passive.EntityOcelot;
+import net.minecraft.entity.passive.EntityParrot;
+import net.minecraft.entity.passive.EntitySquid;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.MathHelper;
@@ -98,7 +101,8 @@ public class PacketPossessInput implements IMessage {
 
     private static boolean isFlyingMob(Entity e) {
         return e instanceof EntityDragon || e instanceof EntityWither || e instanceof EntityBlaze
-                || e instanceof EntityGhast || e instanceof EntityBat || e instanceof EntityVex;
+                || e instanceof EntityGhast || e instanceof EntityBat || e instanceof EntityVex
+                || e instanceof EntityParrot;
     }
 
     private static double getSpeedForMob(EntityLiving mob) {
@@ -107,6 +111,7 @@ public class PacketPossessInput implements IMessage {
         if (mob instanceof EntityGhast)      return 0.36D;
         if (mob instanceof EntityBat)        return 0.38D;
         if (mob instanceof EntityVex)        return 0.34D;
+        if (mob instanceof EntityParrot)     return 0.32D;
         if (mob instanceof EntityBlaze)      return 0.30D;
         if (mob instanceof EntityEnderman)   return 0.34D;
         if (mob instanceof EntityOcelot)     return 0.38D;
@@ -246,7 +251,17 @@ public class PacketPossessInput implements IMessage {
                 mob.rotationPitch = pitch;
                 mob.prevRotationPitch = pitch;
 
-                if (isFlyingMob(mob)) {
+                if ((mob instanceof EntitySquid || mob instanceof EntityGuardian) && mob.isInWater()) {
+                    mob.fallDistance = 0.0F;
+                    double my = msg.jump ? 0.30D : (msg.sneak ? -0.30D : 0.0D);
+                    mob.motionX = mx;
+                    mob.motionY = my;
+                    mob.motionZ = mz;
+                    mob.move(MoverType.SELF, mx, my, mz);
+                    mob.motionX *= 0.8D;
+                    mob.motionY *= 0.8D;
+                    mob.motionZ *= 0.8D;
+                } else if (isFlyingMob(mob)) {
                     mob.fallDistance = 0.0F;
                     double my = 0.0D;
                     if (msg.jump) my = 0.35D;

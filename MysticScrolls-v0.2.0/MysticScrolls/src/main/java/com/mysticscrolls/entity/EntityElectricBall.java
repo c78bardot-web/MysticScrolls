@@ -1,6 +1,7 @@
 package com.mysticscrolls.entity;
 
-import com.mysticscrolls.ModPotions;
+import com.mysticscrolls.registry.ModPotions;
+
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.init.SoundEvents;

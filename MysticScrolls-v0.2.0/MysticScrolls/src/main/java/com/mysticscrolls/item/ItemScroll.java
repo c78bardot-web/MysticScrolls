@@ -1,10 +1,10 @@
 package com.mysticscrolls.item;
 
-import com.mysticscrolls.ModItems;
 import com.mysticscrolls.MysticScrolls;
-import com.mysticscrolls.PlayerPowers;
-import com.mysticscrolls.Power;
-import com.mysticscrolls.PowerLogic;
+import com.mysticscrolls.power.PlayerPowers;
+import com.mysticscrolls.power.Power;
+import com.mysticscrolls.power.PowerSync;
+import com.mysticscrolls.registry.ModItems;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -15,6 +15,7 @@ import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
+
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -46,7 +47,7 @@ public class ItemScroll extends Item {
                     stack.shrink(1);
                 }
             }
-            PowerLogic.sync(mp, true);
+            PowerSync.sync(mp, true);
         }
         return new ActionResult<ItemStack>(EnumActionResult.SUCCESS, stack);
     }

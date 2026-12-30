@@ -1,7 +1,9 @@
 package com.mysticscrolls.network;
 
 import com.mysticscrolls.MysticScrolls;
+
 import io.netty.buffer.ByteBuf;
+
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;

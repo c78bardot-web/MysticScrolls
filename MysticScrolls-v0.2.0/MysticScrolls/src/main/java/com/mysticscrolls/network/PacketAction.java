@@ -1,8 +1,11 @@
 package com.mysticscrolls.network;
 
-import com.mysticscrolls.PowerLogic;
+import com.mysticscrolls.power.PowerDispatcher;
+
 import io.netty.buffer.ByteBuf;
+
 import net.minecraft.entity.player.EntityPlayerMP;
+
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
@@ -43,7 +46,7 @@ public class PacketAction implements IMessage {
         @Override
         public IMessage onMessage(final PacketAction message, MessageContext ctx) {
             final EntityPlayerMP player = ctx.getServerHandler().player;
-            player.getServerWorld().addScheduledTask(() -> PowerLogic.handleAction(player, message.type, message.value));
+            player.getServerWorld().addScheduledTask(() -> PowerDispatcher.handleAction(player, message.type, message.value));
             return null;
         }
     }

@@ -1,8 +1,10 @@
 package com.mysticscrolls.entity;
 
 import java.util.UUID;
-import com.mysticscrolls.PlayerPowers;
-import com.mysticscrolls.PowerLogic;
+
+import com.mysticscrolls.power.PlayerPowers;
+import com.mysticscrolls.power.infection.Possession;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.player.EntityPlayer;
@@ -72,7 +74,7 @@ public class EntityInfectedCocoon extends Entity {
             // Si le cocon du joueur est attaque/brise, la possession s'interrompt et le mob meurt
             EntityPlayer owner = (ownerId != null) ? this.world.getPlayerEntityByUUID(ownerId) : null;
             if (owner instanceof EntityPlayerMP && PlayerPowers.isPossessing(owner)) {
-                PowerLogic.endPossession((EntityPlayerMP) owner, true);
+                Possession.endPossession((EntityPlayerMP) owner, true);
             } else {
                 this.setDead();
             }

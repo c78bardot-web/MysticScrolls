@@ -3,6 +3,7 @@ package com.mysticscrolls.client;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+
 import net.minecraft.util.math.Vec3d;
 
 public final class ClientState {
